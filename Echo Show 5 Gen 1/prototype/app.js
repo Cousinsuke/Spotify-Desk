@@ -71,6 +71,18 @@ function homeWidgetPlan(value){
   const widgets=p.homeOrder.split('-').filter(id=>size[id]!=='hidden').map(id=>({id,size:size[id],weight:({compact:.8,normal:1,large:1.6})[size[id]]*(id==='spotify'?1.35:1)}));
   return {placement,widgets};
 }
+// Keep the same ordered grid with or without artwork. Size choices are relative
+// preferences, not fixed widths; bounded minima reserve room for each reading.
+function homeWidgetColumns(widgets,full){
+  const factor={compact:.8,normal:1,large:1.6};
+  return widgets.map(w=>{
+    if(widgets.length===1)return 'minmax(0,1fr)';
+    const isPlayer=full&&w.id==='spotify';
+    const weight=(isPlayer?3.5:w.id==='spotify'?1.7:w.id==='weather'?1:.9)*factor[w.size];
+    const minimum=isPlayer?'min(210px,42%)':w.id==='weather'?'min(118px,24%)':w.id==='glucose'?'min(108px,22%)':'min(100px,24%)';
+    return 'minmax('+minimum+','+Number(weight.toFixed(3))+'fr)';
+  }).join(' ');
+}
 function homeClockParts(hour,minute){
   return {hour:String(hour).padStart(2,'0'),minute:String(minute).padStart(2,'0'),hourAngle:(hour%12)*30+minute*.5,minuteAngle:minute*6};
 }
@@ -224,13 +236,13 @@ function homeWidgetMarkup(w,hero){
     const heading='<span class="home-heading" id="homeSpotifyLabel"></span>';
     const control=(action,label,ico)=>'<button type="button" data-home-music="'+action+'" aria-label="'+label+'" '+(action==='toggle'?'class="home-play"':'')+' disabled>'+transportIcon(ico)+'</button>';
     const controls=prefs.homeSpotifyControls==='off'?'':'<div class="home-transport" aria-label="Spotify playback controls">'+(prefs.homeSpotifyControls==='transport'?control('previous','Previous track','previous'):'')+control('toggle','Play','play')+(prefs.homeSpotifyControls==='transport'?control('next','Next track','next'):'')+'</div>';
-    return '<section class="tile home-full-player" data-size="'+w.size+'" aria-label="Spotify player"><button class="home-art-button" data-page="spotify" aria-label="Open Spotify"><span class="home-spotify-art" id="homeArt"></span></button><div class="home-spotify-copy">'+heading+'<button class="home-track-button" data-page="spotify" aria-label="Open Spotify player"><span class="home-marquee"><strong id="homeTrack"></strong></span><span class="home-marquee"><span id="homeArtist"></span></span></button><span id="homeSpotifyStatus" class="home-spotify-status"></span>'+controls+'</div></section>';
+    return '<section class="tile home-full-player" data-size="'+w.size+'" aria-label="Spotify player"><button class="home-art-button" data-page="spotify" aria-label="Open Spotify"><span class="home-spotify-art" id="homeArt"></span></button><div class="home-spotify-copy">'+heading+'<button class="home-track-button" data-page="spotify" aria-label="Open Spotify player"><span class="home-marquee"><strong id="homeTrack"></strong></span><span class="home-marquee"><span id="homeArtist"></span></span></button>'+controls+'</div></section>';
   }
   const heading=id=>'<span class="home-heading" id="'+id+'"></span>';
   const viewport=(id,tag='span')=>'<span class="home-marquee"><'+tag+' id="'+id+'"></'+tag+'></span>';
   const body=w.id==='weather'?heading('homeWeatherLabel')+'<strong id="homeWeatherReading" class="home-weather"></strong>':
-    w.id==='glucose'?heading('homeGlucoseLabel')+'<strong id="homeGlucose"></strong>':
-    (hero?'<span class="home-spotify-art" id="homeArt"></span>':'')+'<span class="home-spotify-copy">'+heading('homeSpotifyLabel')+viewport('homeTrack','strong')+((hero||prefs.homeArtist==='on')?viewport('homeArtist'):'')+(hero?'<span id="homeSpotifyStatus" class="home-spotify-status"></span>':'')+'</span>';
+    w.id==='glucose'?heading('homeGlucoseLabel')+'<strong id="homeGlucose"><span id="homeGlucoseNumber"></span><span id="homeGlucoseTrend" hidden></span></strong>':
+    '<span class="home-spotify-copy">'+heading('homeSpotifyLabel')+viewport('homeTrack','strong')+(prefs.homeArtist==='on'?viewport('homeArtist'):'')+'</span>';
   return '<button class="tile" data-page="'+w.id+'" data-size="'+w.size+'" aria-label="Open '+apps[w.id]+'">'+body+'</button>';
 }
 function updateHomeSpotify(s,source='spotify'){
@@ -241,7 +253,6 @@ function updateHomeSpotify(s,source='spotify'){
   homeText('homeArtist',available?s.artist||'':'');
   const label=$('homeSpotifyLabel');
   if(label){label.hidden=!sample&&prefs.homeHeadings==='off';homeText('homeSpotifyLabel',sample?'Spotify · sample':'Spotify')}
-  homeText('homeSpotifyStatus',sample?'SAMPLE · '+(s.playing?'Playing':'Paused'):available?(s.playing?'Playing':'Paused'):'Not playing');
   updateHomeTransport(s,source,available);
   const art=$('homeArt');
   if(!art)return;
@@ -289,14 +300,7 @@ function renderHome(){
   const clockVisible=plan.placement!=='off'||!plan.widgets.length;
   const face=clockVisible?'<div class="home"><div id="clock" class="clock" role="img">'+homeClockMarkup()+'</div>'+(prefs.homeDate==='on'?'<div id="date" class="date"></div>':'')+'</div>':'';
   const full=plan.widgets.find(w=>w.id==='spotify'&&(hero||prefs.homeSpotifyStyle==='full'));
-  const row=items=>'<div class="home-summary-row" style="--home-columns:'+items.map(w=>'minmax(0,'+w.weight+'fr)').join(' ')+'">'+items.map(w=>homeWidgetMarkup(w,false)).join('')+'</div>';
-  let widgets='';
-  if(plan.widgets.length){
-    if(full&&plan.placement!=='left'&&!hero){
-      const rest=plan.widgets.filter(w=>w!==full),player=homeWidgetMarkup(full,false),summary=rest.length?row(rest):'';
-      widgets='<div class="tiles home-rich">'+(plan.widgets[0]===full?player+summary:summary+player)+'</div>';
-    }else widgets='<div class="tiles" style="--home-columns:'+plan.widgets.map(w=>'minmax(0,'+w.weight+'fr)').join(' ')+'">'+plan.widgets.map(w=>homeWidgetMarkup(w,hero)).join('')+'</div>';
-  }
+  const widgets=plan.widgets.length?'<div class="tiles" style="--home-columns:'+homeWidgetColumns(plan.widgets,!!full)+'">'+plan.widgets.map(w=>homeWidgetMarkup(w,hero)).join('')+'</div>':'';
   screen.dataset.homeFull=String(!!full);
   page.innerHTML=face+widgets;
   clock();updateHomeWeather();updateHomeGlucose();if(liveEnabled)renderLiveState();else updateHomeSampleSpotify();
@@ -391,7 +395,7 @@ function selectRow(label,k,options){return '<div class="setting"><label>'+label+
 function rangeRow(label,k,min,max,step,suffix,note=''){return '<div class="setting"><label>'+label+(note?'<small>'+note+'</small>':'')+'</label><input aria-label="'+label+'" type="range" data-pref="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+prefs[k]+'"><output data-output="'+k+'">'+prefs[k]+suffix+'</output></div>'}
 function homeRows(){
   const rows=[['Layout','homeLayout'],['Clock style','homeClock'],['Wallpaper','homeWallpaper'],['Clock placement','homePlacement'],['Date','homeDate'],['Widget headings','homeHeadings'],['Scroll long text','homeMarquee'],['Spotify artist in summary','homeArtist'],['Spotify widget style','homeSpotifyStyle'],['Spotify playback buttons','homeSpotifyControls'],['Weather widget','homeWeatherSize'],['Spotify widget','homeSpotifySize'],['Glucose widget','homeGlucoseSize'],['Widget order','homeOrder']];
-  return rows.map(([label,key])=>selectRow(label,key,homeOptions[key])).join('')+'<p class="app-help">Changing clock placement switches to Custom. Full player includes artwork and controls. In horizontal layouts the player uses its own row; choose Spotify first to put it above the other widgets. Spotify only uses the full player. If every widget is hidden, Home retains the clock.</p>';
+  return rows.map(([label,key])=>selectRow(label,key,homeOptions[key])).join('')+'<p class="app-help">Changing clock placement switches to Custom. Full player includes artwork and controls. Widgets share available space in their chosen order; the full player automatically gets more width, and weather and glucose take less. Clock-left layouts stack widgets. Spotify only uses the full player. If every widget is hidden, Home retains the clock.</p>';
 }
 const themeRow=()=>selectRow('Theme','theme',[['graphite','Graphite'],['black','Black']]);
 function nightRow(){
@@ -681,10 +685,10 @@ function updateHomeWeather(){
   label.hidden=!status&&prefs.homeHeadings==='off';homeText('homeWeatherLabel',status||'Weather · Bournemouth');
   const key=[weather.current.condition,prefs.weatherIcons].join('|');
   if(reading.dataset.key!==key||!$('homeWeatherText')){
-    reading.dataset.key=key;reading.innerHTML=weather.icon(weather.current.condition,prefs.weatherIcons)+'<span class="home-marquee"><span id="homeWeatherText"></span></span>';
+    reading.dataset.key=key;reading.innerHTML='<span class="home-weather-main">'+weather.icon(weather.current.condition,prefs.weatherIcons)+'<span id="homeWeatherTemp"></span></span><span class="home-marquee"><span id="homeWeatherText"></span></span>';
     if(homeMarqueeObserver)homeMarqueeObserver.observe(reading.querySelector('.home-marquee'));
   }
-  homeText('homeWeatherText',weather.current.temp+'° · '+weather.conditions[weather.current.condition]);queueHomeMarquees();
+  homeText('homeWeatherTemp',weather.current.temp+'°');homeText('homeWeatherText',weather.conditions[weather.current.condition]);queueHomeMarquees();
 }
 function weatherRows(){return selectRow('Forecast duration','weatherDays',[['3','3 days'],['5','5 days'],['7','7 days']])+selectRow('Weather icons','weatherIcons',[['colour','Colour'],['outline','Outline']])}
 function weatherHours(hours,detail=false){
@@ -755,9 +759,11 @@ function updateHomeGlucose(){
  screen.dataset.glucoseBand=glucosePreview.theme(s.latest?.mmol,s.status);
  label.hidden=s.status==='live'&&prefs.homeHeadings==='off';
  label.textContent=s.status==='sample'?'Glucose · sample':s.status==='live'?'Glucose':'Glucose · not live';
- const value=shown&&s.latest?s.latest.mmol.toFixed(1)+(s.latest.arrow?' '+s.latest.arrow:''):'Not live';
- if(reading.textContent!==value)reading.textContent=value;
- reading.dataset.available=String(!!(shown&&s.latest));
+ const available=!!(shown&&s.latest);
+ homeText('homeGlucoseNumber',available?s.latest.mmol.toFixed(1):'Not live');
+ const trend=$('homeGlucoseTrend'),arrow=available?s.latest.arrow||'':'';
+ if(trend){trend.hidden=!arrow;homeText('homeGlucoseTrend',arrow)}
+ reading.dataset.available=String(available);
 }
 function glucoseAge(){
  const s=glucoseData,p=s.latest;if(!p)return 'No reading available';

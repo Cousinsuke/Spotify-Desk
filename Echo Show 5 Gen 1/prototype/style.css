@@ -345,50 +345,68 @@ html[data-device-gateway="1"] #demo{display:none}
 #screen[data-page=home] .home-spotify-art>.icon{width:60px;height:60px;color:#26d765}
 #screen[data-page=home][data-home-layout=spotify] #homeTrack{font-size:clamp(22px,3.8vw,40px)}
 #screen[data-page=home][data-home-layout=spotify] #homeArtist{font-size:clamp(14px,2vw,20px)}
-#screen[data-page=home] .home-spotify-status{font-size:12px;color:#d0d4da}
 #screen[data-page=home][data-home-marquee=on][data-home-visible=true]:not([data-animation=none]) .home-marquee[data-scroll=true]>*{animation:home-marquee var(--marquee-duration,8s) ease-in-out infinite alternate}
 @keyframes home-marquee{0%,20%{transform:translateX(0)}80%,100%{transform:translateX(var(--marquee-distance,0px))}}
 @media(prefers-reduced-motion:reduce){#screen[data-page=home] .home-marquee>*{animation:none!important}}
 
 
 /* Full Spotify Home widget: independent app links and media buttons. */
-#screen[data-page=home] .home-rich{display:flex;flex-direction:column;gap:8px}
-#screen[data-page=home] .home-summary-row{display:grid;grid-template-columns:var(--home-columns);gap:8px;min-width:0}
-#screen[data-page=home] .home-full-player{display:grid;grid-template-columns:minmax(0,92px) minmax(0,1fr);align-items:center;gap:12px;min-width:0;min-height:0;padding:8px 12px;text-align:left}
+#screen[data-page=home] .home-full-player{display:grid;grid-template-columns:minmax(0,.42fr) minmax(0,1fr);align-items:center;gap:9px;min-width:0;min-height:0;padding:9px 10px;text-align:left;overflow:hidden}
 #screen[data-page=home] .home-art-button,#screen[data-page=home] .home-track-button{min-width:0;padding:0;border:0;border-radius:8px;background:transparent;text-align:left}
 #screen[data-page=home] .home-track-button{display:grid;gap:3px;overflow:hidden}
 #screen[data-page=home] .home-full-player .home-spotify-copy{min-width:0;gap:3px}
-#screen[data-page=home] .home-full-player .home-spotify-art{width:100%;max-width:none;max-height:100%;aspect-ratio:1}
+#screen[data-page=home] .home-full-player .home-spotify-art{width:100%;max-width:104px;max-height:100%;aspect-ratio:1;margin:auto}
+#screen[data-page=home] .home-full-player:only-child .home-spotify-art{max-width:160px}
 #screen[data-page=home] .home-full-player #homeTrack{font-size:clamp(15px,2.1vw,22px)}
 #screen[data-page=home] .home-full-player #homeArtist{font-size:clamp(12px,1.6vw,16px)}
-#screen[data-page=home] .home-transport{display:flex;align-items:center;justify-content:flex-start;gap:5px}
-#screen[data-page=home] .home-transport button{display:grid;place-items:center;min-width:40px;height:40px;padding:0;background:transparent;border:0;border-radius:50%}
+#screen[data-page=home] .home-transport{display:flex;align-items:center;justify-content:flex-start;gap:3px;min-width:0}
+#screen[data-page=home] .home-transport button{display:grid;place-items:center;min-width:0;width:40px;max-width:calc((100% - 6px)/3);height:40px;flex:0 1 40px;padding:0;background:transparent;border:0;border-radius:50%}
 #screen[data-page=home] .home-transport button .icon{width:22px;height:22px}
 #screen[data-page=home] .home-transport .home-play{background:#f1f5f2;color:#17221c}
 #screen[data-page=home][data-home-full=true][data-home-placement=top] .clock{font-size:clamp(32px,7vw,68px)}
 #screen[data-page=home][data-home-full=true][data-home-placement=top] .analogue-face{width:clamp(68px,12vw,110px)}
 #screen[data-page=home][data-home-full=true][data-home-placement=top] .date{margin-top:4px;font-size:clamp(12px,1.8vw,17px)}
 #screen[data-page=home][data-home-full=true][data-home-placement=top] .home{min-height:0}
-#screen[data-page=home][data-home-full=true][data-home-placement=top] .home-summary-row .tile{min-height:60px;padding:7px 10px}
+#screen[data-page=home][data-home-full=true] .tiles{gap:8px}
+#screen[data-page=home][data-home-full=true][data-home-placement=top] .tile:not(.home-full-player){min-height:76px;padding:7px 8px}
 #screen[data-page=home][data-home-placement=left] .home-full-player{grid-template-columns:minmax(0,68px) minmax(0,1fr);gap:7px;padding:7px 9px}
 #screen[data-page=home][data-home-placement=left] .home-full-player #homeTrack{font-size:clamp(13px,1.8vw,18px)}
 #screen[data-page=home][data-home-placement=left] .home-transport{gap:2px}
 #screen[data-page=home][data-home-placement=left] .home-transport button{min-width:36px;height:36px}
-#screen[data-page=home][data-home-placement=off] .home-rich{justify-content:center;align-items:stretch}
+#screen[data-page=home][data-home-placement=off][data-home-full=true] .tiles{align-items:center}
 #screen[data-page=home][data-home-layout=spotify] .home-full-player{grid-template-columns:minmax(0,.85fr) minmax(0,1fr);padding:16px;gap:20px}
 #screen[data-page=home][data-home-layout=spotify] .home-full-player .home-art-button{max-width:280px;width:100%;justify-self:center}
+#screen[data-page=home][data-home-layout=spotify] .home-full-player .home-spotify-art{max-width:280px}
 #screen[data-page=home][data-home-layout=spotify] .home-full-player #homeTrack{font-size:clamp(22px,3.8vw,40px)}
 #screen[data-page=home][data-home-layout=spotify] .home-full-player #homeArtist{font-size:clamp(14px,2vw,20px)}
 #screen[data-page=home][data-home-layout=spotify] .home-transport{gap:12px;margin-top:10px}
-#screen[data-page=home][data-home-layout=spotify] .home-transport button{min-width:48px;height:48px}
-#screen[data-page=home][data-home-layout=spotify] .home-transport .home-play{min-width:56px;height:56px}
+#screen[data-page=home][data-home-layout=spotify] .home-transport button{width:48px;min-width:0;height:48px;flex-basis:48px}
+#screen[data-page=home][data-home-layout=spotify] .home-transport .home-play{width:56px;min-width:0;height:56px;flex-basis:56px}
 @media(max-height:420px),(max-width:840px){
  #screen[data-page=home][data-home-full=true] #page{padding-top:18px;padding-bottom:16px}
- #screen[data-page=home][data-home-full=true][data-home-placement=top] .home-summary-row .tile{min-height:52px}
  #screen[data-page=home][data-home-full=true][data-home-placement=left] .tile:not(.home-full-player){min-height:50px;padding:5px 8px}
  #screen[data-page=home][data-home-full=true][data-home-placement=left] #homeGlucose{font-size:clamp(22px,3.3vw,34px)}
- #screen[data-page=home][data-home-full=true][data-home-placement=top] .home-summary-row #homeGlucose{font-size:clamp(22px,3.6vw,36px)}
 }
+
+
+/* Summary readings stay visible even when the Spotify cover needs more room. */
+#screen[data-page=home] .tile .home-weather{display:grid;justify-items:center;gap:3px;min-width:0;text-align:center}
+#screen[data-page=home] .home-weather-main{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;color:inherit;font-size:inherit}
+#screen[data-page=home] .home-weather-main #homeWeatherTemp{font-size:inherit;color:inherit}
+#screen[data-page=home] .tile .home-weather .home-marquee{font-size:12px;max-width:100%;text-align:center}
+#screen[data-page=home] #homeGlucose{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;overflow:visible}
+#screen[data-page=home] #homeGlucoseNumber{font-size:inherit;color:inherit;white-space:nowrap}
+#screen[data-page=home] #homeGlucoseTrend{font-size:.68em;color:inherit;white-space:nowrap}
+#screen[data-page=home][data-home-full=true]:not([data-home-placement=left]) .tile[data-page=glucose] #homeGlucose{font-size:clamp(22px,3.3vw,31px)}
+#screen[data-page=home][data-home-full=true]:not([data-home-placement=left]) .tile[data-page=glucose][data-size=large] #homeGlucose{font-size:clamp(24px,3.6vw,34px)}
+#screen[data-page=home] .tile[data-page=glucose] #homeGlucose[data-available=false]{font-size:clamp(12px,1.8vw,16px)}
+#screen[data-page=home][data-home-full=true] .tile[data-page=weather] .home-weather .weather-symbol{width:24px;height:24px}
+#screen[data-page=home] .home-transport button:only-child{max-width:100%}
+/* With a full player in a shared horizontal grid, allow the clock to reclaim
+   the height previously reserved by the second widget row. */
+#screen[data-page=home][data-home-full=true][data-home-placement=top] .clock{font-size:clamp(45px,10vw,104px)}
+#screen[data-page=home][data-home-full=true][data-home-placement=top] .analogue-face{width:clamp(90px,19vw,175px)}
+#screen[data-page=home][data-home-full=true][data-home-placement=top] .date{margin-top:8px;font-size:clamp(14px,2.1vw,21px)}
 
 /* Compact landscape: Echo Show physical 960x480 reports 788x394 CSS pixels.
  * Preserve normal preview and existing Home/Glucose styling. */
