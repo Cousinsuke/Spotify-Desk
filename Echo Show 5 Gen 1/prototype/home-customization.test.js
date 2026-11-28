@@ -3,13 +3,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const source=fs.readFileSync(path.join(__dirname,'app.js'),'utf8'),css=fs.readFileSync(path.join(__dirname,'style.css'),'utf8');
 const start=source.indexOf('const homeOptions='),end=source.indexOf('const defaults=',start);
 assert.ok(start>=0&&end>start);
-const {normaliseHome:n,homeClockParts:c,homeOptions:o,homeWidgetPlan:plan}=new Function(source.slice(start,end)+';return {normaliseHome,homeClockParts,homeOptions,homeWidgetPlan};')();
+const {normaliseHome:n,homeClockParts:c,homeOptions:o,homeWidgetPlan:plan,changeHomePreference:change}=new Function(source.slice(start,end)+';return {normaliseHome,homeClockParts,homeOptions,homeWidgetPlan,changeHomePreference};')();
 const defaults=n();
 assert.equal(defaults.homeLayout,'classic');assert.equal(defaults.homeClock,'thin');assert.equal(defaults.homeWallpaper,'abstract');
 assert.equal(defaults.homeHeadings,'off');assert.equal(defaults.homeMarquee,'on');
 assert.deepEqual(n({homeLayout:'bad',homeClock:null,homeWallpaper:'<invalid>'}),n());
 assert.deepEqual(n({homeLayout:'minimal',homeClock:'analogue',homeWallpaper:'ocean'}),{...defaults,homeLayout:'minimal',homeClock:'analogue',homeWallpaper:'ocean'});
-assert.deepEqual(n(JSON.parse(JSON.stringify(n({homeLayout:'split',homeClock:'blocks',homeWallpaper:'solid'})))),{...defaults,homeLayout:'split',homeClock:'blocks',homeWallpaper:'solid'});
+assert.deepEqual(n(JSON.parse(JSON.stringify(n({homeLayout:'split',homeClock:'blocks',homeWallpaper:'solid'})))),{...defaults,homeLayout:'split',homePlacement:'left',homeClock:'blocks',homeWallpaper:'solid'});
 assert.deepEqual(c(0,0),{hour:'00',minute:'00',hourAngle:0,minuteAngle:0});
 assert.deepEqual(c(15,30),{hour:'15',minute:'30',hourAngle:105,minuteAngle:180});
 assert.deepEqual(c(23,59),{hour:'23',minute:'59',hourAngle:359.5,minuteAngle:354});
@@ -21,6 +21,42 @@ assert.deepEqual(plan(defaults).widgets.map(w=>w.id),['weather','spotify','gluco
 assert.deepEqual(plan({homeLayout:'minimal'}).widgets,[]);
 assert.deepEqual(plan({homeLayout:'spotify',homeSpotifySize:'hidden'}).widgets,[{id:'spotify',size:'large',weight:1}]);
 assert.equal(plan({homeLayout:'split'}).placement,'left');
+for(const layout of ['classic','split','spotify','minimal','custom']){
+  for(const placement of ['top','left','off']){
+    const next=change({homeLayout:layout},'homePlacement',placement);
+    assert.equal(next.homeLayout,'custom');
+    assert.equal(plan(next).placement,placement);
+  }
+}
+assert.equal(change({homeLayout:'custom',homePlacement:'off'},'homeLayout','split').homePlacement,'left');
+assert.equal(change(defaults,'homeSpotifyStyle','full').homeSpotifyStyle,'full');
+assert.equal(change(defaults,'homeSpotifyStyle','bad').homeSpotifyStyle,'summary');
+assert.equal(defaults.homeSpotifyControls,'transport');
+const allowStart=source.indexOf('function homeTransportAllowed('),allowEnd=source.indexOf('function updateHomeTransport(',allowStart);
+const allow=new Function(source.slice(allowStart,allowEnd)+';return homeTransportAllowed;')();
+const liveState={controllable:true,playing:true,disallows:{}};
+for(const action of ['toggle','previous','next']){
+  assert.equal(allow(action,liveState,'spotify',true,false,false),true);
+  assert.equal(allow(action,liveState,'spotify',true,true,false),false);
+  assert.equal(allow(action,liveState,'spotify',false,false,false),false);
+  assert.equal(allow(action,liveState,'pc',true,false,false),false);
+  assert.equal(allow(action,liveState,'pc',true,false,true),true);
+}
+assert.equal(allow('toggle',{...liveState,disallows:{pausing:true}},'spotify',true,false,false),false);
+assert.equal(allow('save',liveState,'sample',true,false,true),false);
+const markStart=source.indexOf('function homeWidgetMarkup('),markEnd=source.indexOf('function updateHomeSpotify(',markStart);
+const markup=new Function('prefs','apps','transportIcon',source.slice(markStart,markEnd)+';return homeWidgetMarkup;');
+for(const controls of ['transport','play','off']){
+  const render=markup({...defaults,homeSpotifyStyle:'full',homeSpotifyControls:controls},{spotify:'Spotify'},()=>'<svg/>');
+  const html=render({id:'spotify',size:'normal'},false);
+  assert.ok(html.startsWith('<section'));
+  assert.ok(html.includes('id="homeArt"'));
+  assert.equal((html.match(/data-home-music=/g)||[]).length,controls==='transport'?3:controls==='play'?1:0);
+  assert.ok(html.includes('data-page="spotify"'));
+}
+assert.ok(source.includes("if(b.dataset.homeMusic){homeMusicAction(b.dataset.homeMusic);return}"));
+assert.ok(css.includes('.home-summary-row{display:grid'));
+assert.ok(css.includes('.home-transport button{display:grid'));
 assert.equal(plan({homeLayout:'custom',homePlacement:'off'}).placement,'off');
 assert.deepEqual(plan({homeLayout:'custom',homeOrder:'glucose-spotify-weather',homeWeatherSize:'hidden',homeGlucoseSize:'large'}).widgets.map(w=>[w.id,w.size]),[['glucose','large'],['spotify','normal']]);
 assert.deepEqual(plan({homeLayout:'custom',homeOrder:'bad',homeGlucoseSize:'bad'}).widgets,plan(defaults).widgets);
