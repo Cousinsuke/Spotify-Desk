@@ -408,6 +408,17 @@ html[data-device-gateway="1"] #demo{display:none}
 #screen[data-page=home][data-home-full=true][data-home-placement=top] .analogue-face{width:clamp(90px,19vw,175px)}
 #screen[data-page=home][data-home-full=true][data-home-placement=top] .date{margin-top:8px;font-size:clamp(14px,2.1vw,21px)}
 
+/* Optional read-only Home progress, reusing the existing playback clock. */
+#screen[data-page=home] .home-progress{display:grid;gap:3px;min-width:0;margin:2px 0}
+#screen[data-page=home] .home-progress-bar{height:4px;overflow:hidden;border-radius:4px;background:#ffffff35}
+#screen[data-page=home] #homeProgressFill{height:100%;width:100%;background:#e8f4ed;border-radius:4px;transform:scaleX(0);transform-origin:left center}
+#screen[data-page=home] .home-progress-times{display:flex;justify-content:space-between;gap:3px;font-variant-numeric:tabular-nums;line-height:1.1}
+#screen[data-page=home] .home-progress-times span{font-size:10px;color:#e0e5e2;white-space:nowrap}
+#screen[data-page=home][data-home-placement=left] .home-progress{gap:2px;margin:0}
+#screen[data-page=home][data-home-layout=spotify] .home-progress{gap:6px;margin:8px 0}
+#screen[data-page=home][data-home-layout=spotify] .home-progress-bar{height:5px}
+#screen[data-page=home][data-home-layout=spotify] .home-progress-times span{font-size:13px}
+
 /* Compact landscape: Echo Show physical 960x480 reports 788x394 CSS pixels.
  * Preserve normal preview and existing Home/Glucose styling. */
 @media (min-width:701px) and (max-width:840px),

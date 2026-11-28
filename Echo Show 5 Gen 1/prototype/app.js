@@ -43,6 +43,7 @@ const homeOptions={
   homeArtist:[['off','Hide'],['on','Show']],
   homeSpotifyStyle:[['summary','Summary'],['full','Full player']],
   homeSpotifyControls:[['transport','Previous / Play / Next'],['play','Play / Pause only'],['off','Hidden']],
+  homeSpotifyProgress:[['off','Hidden'],['on','Show']],
   homeWeatherSize:[["normal","Normal"],["compact","Compact"],["large","Large"],["hidden","Hidden"]],
   homeSpotifySize:[["normal","Normal"],["compact","Compact"],["large","Large"],["hidden","Hidden"]],
   homeGlucoseSize:[["normal","Normal"],["compact","Compact"],["large","Large"],["hidden","Hidden"]],
@@ -236,7 +237,8 @@ function homeWidgetMarkup(w,hero){
     const heading='<span class="home-heading" id="homeSpotifyLabel"></span>';
     const control=(action,label,ico)=>'<button type="button" data-home-music="'+action+'" aria-label="'+label+'" '+(action==='toggle'?'class="home-play"':'')+' disabled>'+transportIcon(ico)+'</button>';
     const controls=prefs.homeSpotifyControls==='off'?'':'<div class="home-transport" aria-label="Spotify playback controls">'+(prefs.homeSpotifyControls==='transport'?control('previous','Previous track','previous'):'')+control('toggle','Play','play')+(prefs.homeSpotifyControls==='transport'?control('next','Next track','next'):'')+'</div>';
-    return '<section class="tile home-full-player" data-size="'+w.size+'" aria-label="Spotify player"><button class="home-art-button" data-page="spotify" aria-label="Open Spotify"><span class="home-spotify-art" id="homeArt"></span></button><div class="home-spotify-copy">'+heading+'<button class="home-track-button" data-page="spotify" aria-label="Open Spotify player"><span class="home-marquee"><strong id="homeTrack"></strong></span><span class="home-marquee"><span id="homeArtist"></span></span></button>'+controls+'</div></section>';
+    const progress=prefs.homeSpotifyProgress==='on'?'<div id="homeProgress" class="home-progress"><div id="homeProgressBar" class="home-progress-bar" role="progressbar" aria-label="Song progress" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Unavailable"><div id="homeProgressFill"></div></div><div class="home-progress-times"><span id="homeElapsed">--:--</span><span id="homeDuration">--:--</span></div></div>':'';
+    return '<section class="tile home-full-player" data-size="'+w.size+'" aria-label="Spotify player"><button class="home-art-button" data-page="spotify" aria-label="Open Spotify"><span class="home-spotify-art" id="homeArt"></span></button><div class="home-spotify-copy">'+heading+'<button class="home-track-button" data-page="spotify" aria-label="Open Spotify player"><span class="home-marquee"><strong id="homeTrack"></strong></span><span class="home-marquee"><span id="homeArtist"></span></span></button>'+progress+controls+'</div></section>';
   }
   const heading=id=>'<span class="home-heading" id="'+id+'"></span>';
   const viewport=(id,tag='span')=>'<span class="home-marquee"><'+tag+' id="'+id+'"></'+tag+'></span>';
@@ -254,6 +256,7 @@ function updateHomeSpotify(s,source='spotify'){
   const label=$('homeSpotifyLabel');
   if(label){label.hidden=!sample&&prefs.homeHeadings==='off';homeText('homeSpotifyLabel',sample?'Spotify · sample':'Spotify')}
   updateHomeTransport(s,source,available);
+  updateHomeProgress();
   const art=$('homeArt');
   if(!art)return;
   const url=!sample&&available?window.EchoAlbumPalette.approvedUrl(s.art):'';
@@ -265,6 +268,29 @@ function updateHomeSpotify(s,source='spotify'){
   const img=document.createElement('img');img.alt='Album artwork';img.referrerPolicy='no-referrer';
   img.onerror=()=>{if(art.isConnected&&art.dataset.key===key)art.innerHTML=icon('spotify')};
   art.replaceChildren(img);img.src=url;
+}
+function homeProgressValues(available,position,duration){
+  if(!available||!Number.isFinite(duration)||duration<=0||!Number.isFinite(position))return null;
+  const total=Math.floor(duration);
+  if(total<=0)return null;
+  const elapsed=Math.max(0,Math.min(total,Math.floor(position)));
+  return {elapsed,total,percent:Math.round(elapsed/total*1000)/10};
+}
+function updateHomeProgress(){
+  if(active!=='home'||document.hidden||!$('homeProgress'))return;
+  const s=liveEnabled?(pcSelected?pcState:live.state):null;
+  const available=!liveEnabled||!!(s?.connected&&!s.error&&(pcSelected?s.hasPlayback:!s.inactive&&s.title));
+  const duration=liveEnabled?(pcSelected?s.durationMs/1000:s.duration):music.tracks[playback.index].duration;
+  const position=liveEnabled?(pcSelected?pcPosition():live.position()):playback.position;
+  const v=homeProgressValues(available,position,duration),bar=$('homeProgressBar');
+  const elapsed=v?music.time(v.elapsed):'--:--',total=v?music.time(v.total):'--:--';
+  const signature=v?v.elapsed+'/'+v.total:'unavailable';
+  if(bar.dataset.progress===signature)return;
+  bar.dataset.progress=signature;
+  if(v)bar.setAttribute('aria-valuenow',String(v.percent));else bar.removeAttribute('aria-valuenow');
+  bar.setAttribute('aria-valuetext',v?elapsed+' of '+total:'Unavailable');
+  $('homeProgressFill').style.transform='scaleX('+(v?v.percent/100:0)+')';
+  $('homeElapsed').textContent=elapsed;$('homeDuration').textContent=total;
 }
 function homeTransportAllowed(action,s,source,available,pending,pcAllowed){
   if(!['toggle','previous','next'].includes(action)||!available||pending)return false;
@@ -394,8 +420,8 @@ function openOverlay(id,devicePurpose='all'){closeThemedSelect(false);overlay=id
 function selectRow(label,k,options){return '<div class="setting"><label>'+label+'</label><select aria-label="'+label+'" data-pref="'+k+'">'+options.map(([v,t])=>'<option value="'+v+'" '+(String(prefs[k])===String(v)?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'}
 function rangeRow(label,k,min,max,step,suffix,note=''){return '<div class="setting"><label>'+label+(note?'<small>'+note+'</small>':'')+'</label><input aria-label="'+label+'" type="range" data-pref="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+prefs[k]+'"><output data-output="'+k+'">'+prefs[k]+suffix+'</output></div>'}
 function homeRows(){
-  const rows=[['Layout','homeLayout'],['Clock style','homeClock'],['Wallpaper','homeWallpaper'],['Clock placement','homePlacement'],['Date','homeDate'],['Widget headings','homeHeadings'],['Scroll long text','homeMarquee'],['Spotify artist in summary','homeArtist'],['Spotify widget style','homeSpotifyStyle'],['Spotify playback buttons','homeSpotifyControls'],['Weather widget','homeWeatherSize'],['Spotify widget','homeSpotifySize'],['Glucose widget','homeGlucoseSize'],['Widget order','homeOrder']];
-  return rows.map(([label,key])=>selectRow(label,key,homeOptions[key])).join('')+'<p class="app-help">Changing clock placement switches to Custom. Full player includes artwork and controls. Widgets share available space in their chosen order; the full player automatically gets more width, and weather and glucose take less. Clock-left layouts stack widgets. Spotify only uses the full player. If every widget is hidden, Home retains the clock.</p>';
+  const rows=[['Layout','homeLayout'],['Clock style','homeClock'],['Wallpaper','homeWallpaper'],['Clock placement','homePlacement'],['Date','homeDate'],['Widget headings','homeHeadings'],['Scroll long text','homeMarquee'],['Spotify artist in summary','homeArtist'],['Spotify widget style','homeSpotifyStyle'],['Spotify playback buttons','homeSpotifyControls'],['Spotify progress bar','homeSpotifyProgress'],['Weather widget','homeWeatherSize'],['Spotify widget','homeSpotifySize'],['Glucose widget','homeGlucoseSize'],['Widget order','homeOrder']];
+  return rows.map(([label,key])=>selectRow(label,key,homeOptions[key])).join('')+'<p class="app-help">Changing clock placement switches to Custom. Full player includes artwork, controls and optional song progress. Widgets share available space in their chosen order; the full player automatically gets more width, and weather and glucose take less. Clock-left layouts stack widgets. Spotify only uses the full player. If every widget is hidden, Home retains the clock.</p>';
 }
 const themeRow=()=>selectRow('Theme','theme',[['graphite','Graphite'],['black','Black']]);
 function nightRow(){
@@ -851,7 +877,7 @@ function renderPCState(){
  text('liveError',s.connected?(pcMessage||(s.canControl||pcBusy?'PC media session · local controls':'PC controls unavailable · check companion')):s.error||'PC companion unavailable');
  updateLiveProgress();
 }
-function updateLiveProgress(){if(!liveEnabled||active!=='spotify'||!$('seek')||seeking)return;const pos=pcSelected?pcPosition():live.position(),seek=$('seek');if(seek.value!==String(Math.floor(pos)))seek.value=Math.floor(pos);const elapsed=music.time(Math.floor(pos));if($('elapsed').textContent!==elapsed)$('elapsed').textContent=elapsed;}
+function updateLiveProgress(){if(active==='home'){updateHomeProgress();return}if(!liveEnabled||active!=='spotify'||!$('seek')||seeking)return;const pos=pcSelected?pcPosition():live.position(),seek=$('seek');if(seek.value!==String(Math.floor(pos)))seek.value=Math.floor(pos);const elapsed=music.time(Math.floor(pos));if($('elapsed').textContent!==elapsed)$('elapsed').textContent=elapsed;}
 // Theme-native dropdowns: retain real selects as internal state and dispatch the same
 // change event as before. No native Android select picker is exposed to touch.
 screen.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen'||e.pointerType==='mouse')screen.dataset.input='touch'},true);

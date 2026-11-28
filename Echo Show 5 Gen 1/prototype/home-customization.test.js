@@ -32,6 +32,9 @@ assert.equal(change({homeLayout:'custom',homePlacement:'off'},'homeLayout','spli
 assert.equal(change(defaults,'homeSpotifyStyle','full').homeSpotifyStyle,'full');
 assert.equal(change(defaults,'homeSpotifyStyle','bad').homeSpotifyStyle,'summary');
 assert.equal(defaults.homeSpotifyControls,'transport');
+assert.equal(defaults.homeSpotifyProgress,'off');
+assert.equal(change(defaults,'homeSpotifyProgress','on').homeSpotifyProgress,'on');
+assert.equal(n({homeSpotifyProgress:'bad'}).homeSpotifyProgress,'off');
 const allowStart=source.indexOf('function homeTransportAllowed('),allowEnd=source.indexOf('function updateHomeTransport(',allowStart);
 const allow=new Function(source.slice(allowStart,allowEnd)+';return homeTransportAllowed;')();
 const liveState={controllable:true,playing:true,disallows:{}};
@@ -52,9 +55,33 @@ for(const controls of ['transport','play','off']){
   assert.ok(html.startsWith('<section'));
   assert.ok(html.includes('id="homeArt"'));
   assert.ok(!html.includes('homeSpotifyStatus'));
+  assert.ok(!html.includes('id="homeProgress"'));
   assert.equal((html.match(/data-home-music=/g)||[]).length,controls==='transport'?3:controls==='play'?1:0);
   assert.ok(html.includes('data-page="spotify"'));
 }
+for(const hero of [false,true]){
+  const render=markup({...defaults,homeSpotifyStyle:hero?'summary':'full',homeSpotifyProgress:'on',homeSpotifyControls:'off'},{spotify:'Spotify'},()=>'<svg/>');
+  const html=render({id:'spotify',size:'normal'},hero);
+  assert.ok(html.includes('id="homeProgress"'));
+  assert.ok(html.includes('role="progressbar"'));
+  assert.ok(html.includes('id="homeElapsed"'));
+  assert.ok(html.includes('id="homeDuration"'));
+  assert.ok(!html.includes('type="range"'));
+}
+const summary=markup({...defaults,homeSpotifyProgress:'on'},{spotify:'Spotify'},()=>'<svg/>');
+assert.ok(!summary({id:'spotify',size:'normal'},false).includes('id="homeProgress"'));
+const progressStart=source.indexOf('function homeProgressValues('),progressEnd=source.indexOf('function homeTransportAllowed(',progressStart);
+const values=new Function(source.slice(progressStart,progressEnd)+';return homeProgressValues;')();
+assert.deepEqual(values(true,92.9,252),{elapsed:92,total:252,percent:36.5});
+assert.deepEqual(values(true,-5,100),{elapsed:0,total:100,percent:0});
+assert.deepEqual(values(true,120,100),{elapsed:100,total:100,percent:100});
+assert.equal(values(false,10,100),null);
+assert.equal(values(true,10,0),null);
+assert.equal(values(true,NaN,100),null);
+assert.equal(values(true,0,undefined),null);
+assert.ok(source.includes("if(active==='home'){updateHomeProgress();return}"));
+assert.ok(source.includes("if(bar.dataset.progress===signature)return"));
+assert.ok(css.includes('.home-progress-bar{height:4px'));
 assert.ok(source.includes("if(b.dataset.homeMusic){homeMusicAction(b.dataset.homeMusic);return}"));
 assert.ok(!source.includes('home-summary-row'));
 assert.ok(!source.includes('homeSpotifyStatus'));
