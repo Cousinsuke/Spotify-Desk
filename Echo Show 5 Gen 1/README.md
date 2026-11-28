@@ -1,12 +1,12 @@
 # Echo Show 5 Gen 1 — Spotify Desk
 
-**Last updated: 2026-11-28. Status: LineageOS installed; Raspberry Pi HTTPS gateway and paired native display working; compact physical layout accepted. Startup/reconnection, hardware brightness and mode-aware volume accepted; Green glucose target-band appearance accepted; PC companion transport preflight next.**
+**Last updated: 2026-11-28. Status: LineageOS installed; Raspberry Pi HTTPS gateway and paired native display working; compact physical layout accepted. Startup/reconnection, hardware brightness and mode-aware volume accepted; Green glucose target-band appearance accepted; PC companion work deferred; optional Home Spotify progress bar physical validation next.**
 
 This is a separate hardware/deployment path within Spotify-Desk, not a replacement for the existing Windows/Omarchy software or ESP32/Waveshare CAD work. The aim is a small, black, touchscreen desk dashboard with no separate physical media buttons required. Reuse the current software rather than rebuilding it unnecessarily.
 
 ## Start here
 
-- [CHATGPT-HANDOFF.md](CHATGPT-HANDOFF.md) — read first in every new conversation.
+- [CHATGPT-HANDOFF.md](CHATGPT-HANDOFF.md) — read first in every new conversation, on main (authoritative documentation). The older top-level handoff on echo-show/prototype is historical.
 - [HARDWARE-AND-FIRMWARE.md](HARDWARE-AND-FIRMWARE.md) — models, firmware evidence, purchase decision and upstream references.
 - [INSTALLATION-AND-USB.md](INSTALLATION-AND-USB.md) — cable checks, read-only bootloader identification, gated installation and recovery.
 - [UI-DESIGN.md](UI-DESIGN.md) — clock-first home, right-side navigation and expandable dashboard pages.
