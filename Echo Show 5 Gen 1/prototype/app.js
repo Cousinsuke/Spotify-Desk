@@ -6,6 +6,7 @@ const icon=id=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+icons
 // Separate playback icon from the System Information navigation icon.
 const playbackDeviceIcon='<svg class="icon device-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="13" rx="2"/><path d="M1.5 21h21"/></svg>';
 const dropdownChevron='<svg class="dropdown-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
+const selectionMark='<svg class="selection-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.2 12 3.1 3.1 6.5-6.5" fill="none" stroke="#151719" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // App preferences are non-sensitive; Home and Apps are permanent rail anchors.
 const enabledAppIds=['spotify','weather','glucose','settings','calendar','system'];
 const defaultAppPins=['spotify','weather','glucose'];
@@ -517,14 +518,15 @@ function renderDevices(purpose='all'){
         b.dataset.liveDevice=d.id||'';b.disabled=!normaliseEchoDevice(d.id)||d.restricted;
         if(purpose==='echo-bind')b.dataset.bindEcho='';
         b.setAttribute('aria-pressed',String(d.active));
-        b.textContent=d.name+(d.id&&d.id===prefs.echoDeviceId?' · Echo Show':'')+(d.active?' · Active':d.restricted?' · Restricted':'');
+        const name=document.createElement('span');name.className='device-name';name.textContent=d.name+(d.id&&d.id===prefs.echoDeviceId?' · Echo Show':'')+(d.restricted?' · Restricted':'');b.append(name);
+        if(d.active)b.insertAdjacentHTML('beforeend',selectionMark);
         host.append(b)
       }
       close.focus()
     }).catch(()=>{if(valid()){const close=reset();note('Could not load devices. Check Spotify connection.');close.focus()}});
     return
   }
-  $('devices').innerHTML='<header>Playback devices<button data-close aria-label="Close playback devices">×</button></header><p class="device-note">Sample devices only · no Spotify connection</p>'+music.devices(playback.mode).map(d=>'<button class="device-option" data-device="'+d+'" aria-pressed="'+(d===playback.device)+'">'+icon('system')+'<span>'+d+'</span><span>'+(d===playback.device?'Selected':'Available')+'</span></button>').join('')}
+  $('devices').innerHTML='<header>Playback devices<button data-close aria-label="Close playback devices">×</button></header><p class="device-note">Sample devices only · no Spotify connection</p>'+music.devices(playback.mode).map(d=>'<button class="device-option" data-device="'+d+'" aria-pressed="'+(d===playback.device)+'">'+icon('system')+'<span class="device-name">'+d+'</span>'+(d===playback.device?selectionMark:'')+'</button>').join('')}
 
 function updateHomeWeather(){const label=$('homeWeatherLabel'),reading=$('homeWeatherReading');if(!label||!reading)return;label.textContent='Weather · Bournemouth'+(weather.enabled?(weather.status==='fresh'?'':weather.status==='stale'?' · stale':' · unavailable'):' · sample');reading.innerHTML=weather.icon(weather.current.condition,prefs.weatherIcons)+'<span>'+weather.current.temp+'° · '+weather.conditions[weather.current.condition]+'</span>'}
 function weatherRows(){return selectRow('Forecast duration','weatherDays',[['3','3 days'],['5','5 days'],['7','7 days']])+selectRow('Weather icons','weatherIcons',[['colour','Colour'],['outline','Outline']])}
@@ -739,7 +741,7 @@ function openThemedSelect(select,trigger){
     button.disabled=option.disabled||!!option.closest('optgroup')?.disabled;
     button.setAttribute('aria-pressed',String(i===select.selectedIndex));
     const name=document.createElement('span');name.textContent=option.textContent;button.append(name);
-    if(i===select.selectedIndex){const mark=document.createElement('span');mark.textContent='✓';mark.setAttribute('aria-hidden','true');button.append(mark)}
+    if(i===select.selectedIndex)button.insertAdjacentHTML('beforeend',selectionMark);
     button.addEventListener('click',()=>{
       if(!select.isConnected||select.disabled||button.disabled){closeThemedSelect(false);return}
       const changed=i!==select.selectedIndex;

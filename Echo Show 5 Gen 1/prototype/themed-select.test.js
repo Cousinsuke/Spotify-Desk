@@ -15,10 +15,23 @@ for(const part of [
   'weatherRenderDeferred=true',
   "active==='spotify'?2000:5000",
   "select.hasAttribute('data-mode')",
+  "if(i===select.selectedIndex)button.insertAdjacentHTML('beforeend',selectionMark)",
+  "if(d.active)b.insertAdjacentHTML('beforeend',selectionMark)",
 ])assert.ok(app.includes(part),part);
 assert.ok(css.includes('-webkit-tap-highlight-color:transparent'));
 assert.ok(css.includes('[data-input=touch] button:focus'));
 assert.ok(css.includes('.themed-select-panel'));
+assert.ok(!app.includes("mark.textContent='✓'"));
+const markStart=app.indexOf('const selectionMark='),markEnd=app.indexOf('// App preferences',markStart);
+assert.ok(markStart>=0&&markEnd>markStart);
+const mark=new Function(app.slice(markStart,markEnd)+';return selectionMark;')();
+assert.ok(mark.includes('aria-hidden="true"'));
+assert.ok(mark.includes('<circle'));
+assert.ok(mark.includes('stroke-width="2.2"'));
+assert.ok(css.includes('.selection-mark{display:block;width:24px;height:24px;flex:none'));
+assert.ok(css.includes('.glucose-header .themed-select{width:fit-content;min-width:0;max-width:60%'));
+assert.ok(css.includes('.glucose-header select{width:fit-content;min-width:0;max-width:60%'));
+assert.ok(css.includes('#screen[data-page=spotify] #devices .selection-mark{color:var(--spotify-accent)}'));
 assert.ok(live.includes('accept(s,s.sampleAgeMs)'));
 new Function(app);new Function(live);
 console.log('Themed select and playback integration source checks passed');

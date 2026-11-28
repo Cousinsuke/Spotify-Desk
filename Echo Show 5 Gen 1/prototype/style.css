@@ -108,7 +108,7 @@ html[data-device-gateway="1"] #demo{display:none}
 #weatherDetails .hourly-days{display:flex;flex:1;min-height:125px;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;touch-action:pan-x;scrollbar-width:thin;padding-bottom:4px}
 #weatherDetails .hourly-days .hour-card{flex-basis:calc((100% - 40px)/6);background:#ffffff09}
 #weatherDetails .hourly-days .weather-symbol{width:46px;height:46px}
-.weather-detail-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:7px;flex:none}
+.weather-detail-stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;flex:none}
 .weather-detail-stats>div{display:grid;gap:5px;justify-items:center;padding:12px 4px;background:#ffffff0b;border:1px solid #ffffff14;border-radius:9px}
 .weather-detail-stats span{font-size:11px;color:#c8d9e9}.weather-detail-stats strong{font-size:19px;font-weight:550}
 
@@ -169,7 +169,7 @@ html[data-device-gateway="1"] #demo{display:none}
 .glucose-header{display:flex;justify-content:space-between;align-items:center;flex:none;min-height:38px}
 .glucose-sample{font-size:11px;letter-spacing:1px;color:var(--glu-footer)}
 .glucose-header select,.glucose-chart-controls select{min-height:34px;padding:5px 12px;border-radius:10px;background:#ffffff16;border:1px solid #ffffff30;color:#f1faf4;font-size:14px}
-.glucose-header select{min-width:120px}.glucose-header select option{background:#303030;color:#fff}.glucose-chart-controls select option{background:#30363d;color:#fff}
+.glucose-header select{width:fit-content;min-width:0;max-width:60%}.glucose-header select option{background:#303030;color:#fff}.glucose-chart-controls select option{background:#30363d;color:#fff}
 .glucose-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;flex:1;min-height:0}
 .glucose-layout[data-view=live],.glucose-layout[data-view=graph]{grid-template-columns:minmax(0,1fr)}
 .glucose-card{min-width:0;min-height:0;border:1px solid #626b75;border-radius:17px;background:#252a30;color:#fff;overflow:hidden}
@@ -351,7 +351,7 @@ html[data-device-gateway="1"] #demo{display:none}
   #weatherDetails .hourly-days{min-height:112px;gap:6px}
   #weatherDetails .hourly-days .hour-card{flex-basis:calc((100% - 30px)/6);gap:2px;padding:4px 2px}
   #weatherDetails .hourly-days .weather-symbol{width:30px;height:30px}
-  #weatherDetails .weather-detail-stats{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+  #weatherDetails .weather-detail-stats{gap:5px}
   .weather-detail-stats>div{min-width:0;padding:6px 2px;gap:3px}
   .weather-detail-stats span{font-size:10px;text-align:center}
   .weather-detail-stats strong{font-size:15px;white-space:nowrap}
@@ -417,9 +417,12 @@ html[data-device-gateway="1"] #demo{display:none}
 .themed-select{display:inline-flex;align-items:center;justify-content:space-between;gap:9px;min-width:0;white-space:nowrap;text-align:left;padding:7px 12px;font-size:14px;flex:none}
 .themed-select>span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0}.themed-select-chevron{display:flex;align-items:center;line-height:1;flex:none}.dropdown-chevron{display:block;width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}.themed-select[aria-expanded=true] .dropdown-chevron{transform:rotate(180deg)}
 .setting .themed-select{max-width:58%;padding:5px 8px}.spotify-header .themed-select{width:fit-content;min-width:0;max-width:70%;gap:6px;padding:7px 10px;letter-spacing:0;background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.19);color:#fff}
-.glucose-header .themed-select,.glucose-chart-controls .themed-select{min-height:34px;padding:5px 10px;border-radius:10px;background:#ffffff16;border-color:#ffffff30;color:#fff;font-size:14px}.glucose-header .themed-select{min-width:120px}
+.glucose-header .themed-select,.glucose-chart-controls .themed-select{min-height:34px;padding:5px 10px;border-radius:10px;background:#ffffff16;border-color:#ffffff30;color:#fff;font-size:14px}.glucose-header .themed-select{width:fit-content;min-width:0;max-width:60%;gap:6px;min-height:34px}
 .weather-forecast-heading .themed-select{width:auto;height:30px;padding:3px 10px;font-size:13px;letter-spacing:0;background:#ffffff12;border-color:#ffffff30}
 .themed-select-shade{position:absolute;inset:0;z-index:7;background:#0008;touch-action:none}
 .themed-select-panel{z-index:7;top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,85%);max-height:90%;display:flex;flex-direction:column;overflow:hidden;padding:14px 18px;touch-action:pan-y}
 .themed-select-panel header{flex:none;margin-bottom:8px}.themed-select-options{overflow:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y}
-.themed-select-option{min-height:42px;margin:6px 0;padding:8px 12px;justify-content:space-between}.themed-select-option span:first-child{margin:0;font-size:14px;color:inherit}.themed-select-option[aria-pressed=true]{background:var(--control);border-color:var(--accent)}.themed-select-option[aria-pressed=true] span:last-child{color:var(--accent)}
+.themed-select-option{min-height:42px;margin:6px 0;padding:8px 12px;justify-content:space-between}.themed-select-option span:first-child{margin:0;font-size:14px;color:inherit}.themed-select-option[aria-pressed=true]{background:var(--control);border-color:var(--accent)}.themed-select-option[aria-pressed=true] span:first-child{color:inherit}
+.selection-mark{display:block;width:24px;height:24px;flex:none;margin-left:auto;color:var(--accent)}
+#devices .device-option .device-name{min-width:0;flex:1;margin:0;font-size:inherit;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#screen[data-page=spotify] #devices .selection-mark{color:var(--spotify-accent)}
