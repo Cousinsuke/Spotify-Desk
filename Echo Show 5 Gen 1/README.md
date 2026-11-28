@@ -1,6 +1,6 @@
 # Echo Show 5 Gen 1 — Spotify Desk
 
-**Last updated: 2026-11-28. Status: LineageOS installed; Raspberry Pi HTTPS gateway and paired native display working; compact physical layout accepted. Startup/reconnection, hardware brightness and mode-aware volume accepted; Green glucose target-band appearance accepted; PC companion work deferred; Home progress bar shown fitting; centred transport physical validation next.**
+**Last updated: 2026-11-28. Status: LineageOS installed; Raspberry Pi HTTPS gateway and paired native display working; compact physical layout accepted. Startup/reconnection, hardware brightness and mode-aware volume accepted; Green glucose target-band appearance accepted; PC companion work deferred; Home progress bar shown fitting; centred transport controls visually accepted.**
 
 This is a separate hardware/deployment path within Spotify-Desk, not a replacement for the existing Windows/Omarchy software or ESP32/Waveshare CAD work. The aim is a small, black, touchscreen desk dashboard with no separate physical media buttons required. Reuse the current software rather than rebuilding it unnecessarily.
 
@@ -37,3 +37,7 @@ The isolated prototype is at [79a448c](https://github.com/Cousinsuke/Spotify-Des
 ### Centre Home Spotify transport controls (2026-11-28)
 
 User provided a physical Home photo showing that the optional progress bar, elapsed/total labels, full player and adjacent weather/glucose widgets fit in the shown configuration with navigation hidden. User requested centralised previous/play-pause/next controls with and without progress. Prototype [79a448c](https://github.com/Cousinsuke/Spotify-Desk/commit/79a448ce35473c2c65e13a344fba5cab642846b6) changes the shared Home transport flex row from flex-start to center within the metadata column beside artwork; also applies to Spotify-only and play-only. Sizes, gaps, track metadata alignment, progress logic, playback routing, preferences, backend and APK unchanged. Added source/markup regression coverage; 38 isolated assertions passed in JS runtime across 12 combinations (two layouts, progress on/off, three control modes). Full Node/browser and physical alignment checks pending. Pull Pi prototype and refresh, no service restart or APK rebuild. Verify both progress states, play-only and Spotify-only; remaining timing/persistence checks are not confirmed by a still image. PC work remains deferred. No photo, track or actual glucose data committed.
+
+### Home transport alignment accepted (2026-11-28)
+
+User confirmed the centred Home Spotify playback controls look good after prototype `79a448c`. Close the requested visual alignment refinement. Earlier physical photo confirms progress bar and timestamps fit in the shown Home configuration. This is visual acceptance, not explicit verification of every layout, timing, pause/skip or preference persistence case. No additional application changes or tests in this checkpoint. Home visual refinement is complete for now; next user-selected improvement or remaining validation when requested. PC work and extended stability remain deferred; Spotify metadata latency remains unresolved. No personal data committed.
