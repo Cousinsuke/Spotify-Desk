@@ -108,6 +108,23 @@ assert.ok(!columns(plan(defaults).widgets,false).includes('210px'));
 assert.ok(source.includes("homeWidgetColumns(plan.widgets,!!full)"));
 
 assert.ok(css.includes('.home-transport button{display:grid'));
+
+// One shared alignment rule for full player / Spotify-only, regardless of progress or controls preference.
+const transportRules=[...css.matchAll(/([^{}]*\.home-transport\s*)\{([^{}]*)\}/g)];
+assert.equal(transportRules.filter(([,selector,body])=>/justify-content\s*:/.test(body)).length,1);
+assert.ok(transportRules.some(([,selector,body])=>selector.trim()==='#screen[data-page=home] .home-transport'&&/justify-content\s*:\s*center(?:;|$)/.test(body)));
+for(const hero of [false,true]){
+ for(const progress of ['off','on']){
+  for(const controls of ['transport','play','off']){
+   const render=markup({...defaults,homeSpotifyStyle:hero?'summary':'full',homeSpotifyProgress:progress,homeSpotifyControls:controls},{spotify:'Spotify'},()=>'<svg/>');
+   const html=render({id:'spotify',size:'normal'},hero);
+   assert.equal(html.includes('class="home-transport"'),controls!=='off');
+   assert.equal(html.includes('id="homeProgress"'),progress==='on');
+   assert.equal((html.match(/data-home-music=/g)||[]).length,controls==='transport'?3:controls==='play'?1:0);
+  }
+ }
+}
+
 assert.equal(plan({homeLayout:'custom',homePlacement:'off'}).placement,'off');
 assert.deepEqual(plan({homeLayout:'custom',homeOrder:'glucose-spotify-weather',homeWeatherSize:'hidden',homeGlucoseSize:'large'}).widgets.map(w=>[w.id,w.size]),[['glucose','large'],['spotify','normal']]);
 assert.deepEqual(plan({homeLayout:'custom',homeOrder:'bad',homeGlucoseSize:'bad'}).widgets,plan(defaults).widgets);
