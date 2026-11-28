@@ -28,7 +28,7 @@ The existing Gluroo reader and dashboard are already in the repository; a prior 
 
 ## Next step
 
-**Current priority (2026-11-28):** Prototype `3ce642d` simplifies Spotify device control to one line after user rejected extra caption; retains green icon/name, flexible right-side space, SVG chevron and compact mode dropdown. Pull Pi prototype and refresh for physical visual confirmation. No backend/APK changes. PC mode remains deferred; use Wi-Fi / Spotify Connect.
+**Current priority (2026-11-28):** Prototype `3c360b4` adds shared circular dropdown selection indicators, content-width glucose header selector and weather detail cards distributed by actual count. Source/isolated render checks passed; pull Pi and refresh for physical visual verification. Previous single-line Spotify device row visible in screenshots. No backend/APK changes. PC mode remains deferred; use Wi-Fi / Spotify Connect.
 
 Historical initial plan (superseded where newer checkpoints record completion):
 
@@ -649,3 +649,7 @@ User supplied physical Spotify screenshot and laptop-outline icon reference, req
 ### Simplify Spotify playback-device row (2026-11-28)
 
 User rejected extra PLAYBACK DEVICE / LAST PLAYBACK DEVICE caption because it did not resolve the horizontal empty-space concern. Prefer single-line green laptop icon and device name on left, full-width control with remaining space to right and chevron at far edge. Prototype [3ce642d](https://github.com/Cousinsuke/Spotify-Desk/commit/3ce642d7a8964c1b04c7a747114b17fa92f51213) removes caption markup, updates and CSS; restores centered 23px icon, retains flexible device label and chevron. No additional filler or layout rearrangement; playback status/recovery logic, compact mode selector, saved state and PC behavior unchanged. JS syntax and revised isolated markup/source assertions passed in JS runtime; physical appearance pending. Static assets only; pull Pi and refresh. PC remains deferred.
+
+### Shared dropdown selection and weather detail alignment (2026-11-28)
+
+User requested replacement of small dropdown selection ticks across all pages, auto-width glucose header selector, and centered weather detail-stat cards. Prototype [3c360b4](https://github.com/Cousinsuke/Spotify-Desk/commit/3c360b416d3ead18340f2d12786ff580fdcf1dbc) replaces plain text tick with shared 24px filled SVG circular check using theme accent, Spotify green in device list. Active device name/check replaces redundant Active/Selected suffix; restricted label and accessibility state remain. Glucose header LIVE/GRAPH/BOTH selector fits content with bounded width; graph controls unchanged. Weather detail stats use equal implicit columns matching actual rendered count rather than hard-coded six, covering six today, five live future day and three sample future day. Hourly scrolling and weather/glucose data unchanged. JS syntax, themed-select source checks and compact-layout source/isolated render checks (all three counts) passed in JS runtime; actual Node/browser and physical appearance not yet verified. Previous single-line device row visible in user screenshots. Static assets only; pull Pi and refresh without service restart/APK rebuild. PC remains deferred. No private readings, track data or screenshots committed.
