@@ -28,7 +28,7 @@ The existing Gluroo reader and dashboard are already in the repository; a prior 
 
 ## Next step
 
-**Current priority (2026-11-29):** Lyrics `d2d21de` deployed with 127 Python tests passed; user confirmed five physical checks (button, retrieval, background, metadata, player return). Sync/scroll/skip/pause/missing handling unconfirmed, not failed. Next distinguish synced/plain and test live synchronization. No additional code changes; PC companion deferred. Main is authoritative documentation.
+**Current priority (2026-11-29):** Lyrics `d2d21de` deployed, 127 Python tests passed, five initial physical checks passed and user confirmed lyrics work on a suggested synced test track. Individual skip/pause/missing handling and detailed sync accuracy remain unconfirmed. Retain implementation; next review physical layout and remaining tests. No additional code changes. PC companion deferred. Main is authoritative documentation.
 
 Historical initial plan (superseded where newer checkpoints record completion):
 
@@ -743,3 +743,7 @@ User confirmed Pi checkout fast-forward from 4258c28 to d2d21de (HEAD and origin
 ### Lyrics initial physical checks (2026-11-29)
 
 User confirmed five of ten physical checks for lyrics feature: Lyrics button appears, lyrics load for a supported song, dynamic background changes with album artwork, artwork/title/artist correct, Player returns to normal view. Current-line highlighting, automatic scrolling/sync, track skipping, pause sync and missing-lyrics message not confirmed (not reported as failed). Next distinguish synced versus plain LRCLIB result using footer (Lyrics · LRCLIB vs Unsynced lyrics · LRCLIB), test a known synced track during Xbox playback, then skip/pause and missing/instrumental cases. Request screenshot or redacted status/count diagnostic if necessary; do not publish real lyrics or listening history. No new app changes; physical synchronization and full Node/browser suite remain pending. Previous performance soak remains pending.
+
+### Lyrics synchronisation initial physical confirmation (2026-11-29)
+
+Following the five previously confirmed lyrics checks, user reports the lyrics work on a suggested test track with synchronised lyrics. This supports initial live synchronisation functionality; earlier tracks may have only plain lyrics, but their provider status was not established. Do not record exact listening history or lyrics. Skip/pause/missing-lyrics handling and detailed timing accuracy have not been individually confirmed. Retain current implementation and provider; next seek physical layout feedback and complete remaining targeted checks if needed. No code changes, restarts or new dependencies. 127 Python tests previously passed; full Node/browser suite and performance soak pending.
