@@ -1,6 +1,6 @@
 # Echo Show 5 Gen 1 — Spotify Desk
 
-**Last updated: 2026-11-28. Status: LineageOS installed; Raspberry Pi HTTPS gateway and paired native display working; compact physical layout accepted. Startup/reconnection, hardware brightness and mode-aware volume accepted; Green glucose target-band appearance accepted; PC companion work deferred; Home progress bar shown fitting; centred transport controls visually accepted.**
+**Last updated: 2026-11-29. Status: LineageOS installed; Raspberry Pi HTTPS gateway and paired native display working; compact physical layout accepted. Startup/reconnection, hardware brightness and mode-aware volume accepted; Green glucose target-band appearance accepted; PC companion work deferred; Home visuals accepted; performance baseline next.**
 
 This is a separate hardware/deployment path within Spotify-Desk, not a replacement for the existing Windows/Omarchy software or ESP32/Waveshare CAD work. The aim is a small, black, touchscreen desk dashboard with no separate physical media buttons required. Reuse the current software rather than rebuilding it unnecessarily.
 
@@ -41,3 +41,7 @@ User provided a physical Home photo showing that the optional progress bar, elap
 ### Home transport alignment accepted (2026-11-28)
 
 User confirmed the centred Home Spotify playback controls look good after prototype `79a448c`. Close the requested visual alignment refinement. Earlier physical photo confirms progress bar and timestamps fit in the shown Home configuration. This is visual acceptance, not explicit verification of every layout, timing, pause/skip or preference persistence case. No additional application changes or tests in this checkpoint. Home visual refinement is complete for now; next user-selected improvement or remaining validation when requested. PC work and extended stability remain deferred; Spotify metadata latency remains unresolved. No personal data committed.
+
+### Performance baseline selected (2026-11-29)
+
+User reports normal extended Spotify use on Xbox with the Echo Show updating correctly (duration and individual timing tests unspecified). User wishes to begin performance optimisation, currently using Windows 11 / PowerShell rather than Omarchy. Start with read-only SSH Pi baseline while normal playback continues: uptime/load, available RAM/swap, root storage, CPU/temperature/throttling, process CPU/RSS and dashboard/gateway user service state, cgroup memory and cumulative CPU. Do not restart, clear caches, stop containers or change configuration before baseline. Then measure Echo Show via Windows ADB if available, audit dashboard polling/rendering/caching, and make evidence-led changes with before/after checks. Avoid collecting raw service environment, credentials, command arguments, track details or CGM data. No measurements received yet; no quantified performance improvement or stability claim. Prototype HEAD `79a448c` unchanged; PC companion still deferred.

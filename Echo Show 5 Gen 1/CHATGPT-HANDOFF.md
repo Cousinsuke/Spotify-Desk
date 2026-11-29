@@ -1,6 +1,6 @@
 # New conversation handoff
 
-**Last updated: 2026-11-28**
+**Last updated: 2026-11-29**
 
 Repository: https://github.com/Cousinsuke/Spotify-Desk  
 Folder: Echo Show 5 Gen 1  
@@ -28,7 +28,7 @@ The existing Gluroo reader and dashboard are already in the repository; a prior 
 
 ## Next step
 
-**Current priority (2026-11-28):** Home Spotify progress bar shown fitting and centred transport controls (`79a448c`) visually accepted by user. No further Home visual changes requested. Await next user-selected improvement; timing/persistence and full regression suite not explicitly confirmed, PC work and extended stability deferred. Main is authoritative documentation.
+**Current priority (2026-11-29):** Performance optimisation baseline selected. User reports Xbox Spotify and Echo Show working during normal extended use. Start read-only Pi diagnostics over Windows PowerShell SSH, then Echo Show ADB and code audit; measure before changes. Home visuals accepted; PC work deferred. No performance measurements received yet. Main is authoritative documentation.
 
 Historical initial plan (superseded where newer checkpoints record completion):
 
@@ -683,3 +683,7 @@ User provided a physical Home photo showing that the optional progress bar, elap
 ### Home transport alignment accepted (2026-11-28)
 
 User confirmed the centred Home Spotify playback controls look good after prototype `79a448c`. Close the requested visual alignment refinement. Earlier physical photo confirms progress bar and timestamps fit in the shown Home configuration. This is visual acceptance, not explicit verification of every layout, timing, pause/skip or preference persistence case. No additional application changes or tests in this checkpoint. Home visual refinement is complete for now; next user-selected improvement or remaining validation when requested. PC work and extended stability remain deferred; Spotify metadata latency remains unresolved. No personal data committed.
+
+### Performance baseline selected (2026-11-29)
+
+User reports normal extended Spotify use on Xbox with the Echo Show updating correctly (duration and individual timing tests unspecified). User wishes to begin performance optimisation, currently using Windows 11 / PowerShell rather than Omarchy. Start with read-only SSH Pi baseline while normal playback continues: uptime/load, available RAM/swap, root storage, CPU/temperature/throttling, process CPU/RSS and dashboard/gateway user service state, cgroup memory and cumulative CPU. Do not restart, clear caches, stop containers or change configuration before baseline. Then measure Echo Show via Windows ADB if available, audit dashboard polling/rendering/caching, and make evidence-led changes with before/after checks. Avoid collecting raw service environment, credentials, command arguments, track details or CGM data. No measurements received yet; no quantified performance improvement or stability claim. Prototype HEAD `79a448c` unchanged; PC companion still deferred.
