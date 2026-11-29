@@ -9,3 +9,18 @@ assert.ok(source.includes("el.textContent=row.text"));
 assert.ok(source.includes("generation!==lyricsGeneration||key!==lyricsKey"));
 assert.ok(source.includes("if(document.hidden)resetLyrics()"));
 console.log('Lyrics timestamp and lifecycle guards passed');
+
+// The same artwork node moves into a dedicated, non-overlapping footer and back.
+const css=fs.readFileSync(path.join(__dirname,'style.css'),'utf8');
+const moveStart=source.indexOf('function placeLyricsArtwork('),moveEnd=source.indexOf('function setLyricsOpen(',moveStart);
+const move=new Function(source.slice(moveStart,moveEnd)+';return placeLyricsArtwork')();
+const album={},layout={prepend:node=>{album.parent=layout;assert.equal(node,album)}},footer={prepend:node=>{album.parent=footer;assert.equal(node,album)}},panel={querySelector:selector=>{assert.equal(selector,'.lyrics-footer');return footer}};
+move(layout,panel,album,true);assert.equal(album.parent,footer);
+move(layout,panel,album,false);assert.equal(album.parent,layout);
+assert.ok(source.includes("button.textContent=lyricsOpen?'Player':'Lyrics'"));
+assert.ok(source.includes("placeLyricsArtwork(layout,panel,$('album'),lyricsOpen)"));
+assert.ok(css.includes('.lyrics-panel{display:grid;grid-template-rows:minmax(0,1fr) 64px'));
+assert.ok(css.includes('.lyrics-footer>.album{flex:none;'));
+assert.ok(!css.includes('.spotify-layout[data-lyrics=true]>.album{position:absolute'));
+assert.ok(css.includes('.lyrics-track{display:flex;flex:1;'));
+console.log('Lyrics artwork placement and footer layout guards passed');

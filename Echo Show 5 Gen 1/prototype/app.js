@@ -689,12 +689,18 @@ function syncLyricsView(s){
   if(key===lyricsKey)return;
   resetLyrics();lyricsKey=key;$('lyricsSource').textContent='Lyrics · LRCLIB';lyricsStatus('Finding lyrics…');requestLyrics(key,lyricsGeneration);
 }
+// Move the existing artwork node, preserving its image and palette callbacks.
+function placeLyricsArtwork(layout,panel,album,open){
+  if(open)panel.querySelector('.lyrics-footer').prepend(album);
+  else layout.prepend(album);
+}
 function setLyricsOpen(open){
   resetLyrics();lyricsOpen=!!open;
   const layout=$('spotifyLayout'),button=$('lyricsToggle'),panel=$('lyricsPanel');
   if(!layout||!button||!panel){lyricsOpen=false;return}
+  placeLyricsArtwork(layout,panel,$('album'),lyricsOpen);
   layout.dataset.lyrics=String(lyricsOpen);panel.hidden=!lyricsOpen;
-  button.textContent=lyricsOpen?'‹ Player':'Lyrics';button.setAttribute('aria-pressed',String(lyricsOpen));
+  button.textContent=lyricsOpen?'Player':'Lyrics';button.setAttribute('aria-pressed',String(lyricsOpen));
   if(lyricsOpen){$('lyricsSource').textContent='Lyrics · LRCLIB';syncLyricsView(pcSelected?pcState:liveEnabled?live.state:null)}
   else updateLiveProgress();
 }
