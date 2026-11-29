@@ -28,7 +28,7 @@ The existing Gluroo reader and dashboard are already in the repository; a prior 
 
 ## Next step
 
-**Current priority (2026-11-29):** Lyrics `d2d21de` deployed, 127 Python tests passed, five initial physical checks passed and user confirmed lyrics work on a suggested synced test track. Individual skip/pause/missing handling and detailed sync accuracy remain unconfirmed. Retain implementation; next review physical layout and remaining tests. No additional code changes. PC companion deferred. Main is authoritative documentation.
+**Current priority (2026-11-29):** Lyrics footer/button fix committed to prototype `fc56711` following physical overlap feedback. 22 isolated JS assertions and syntax passed. Pi must fast-forward then refresh; no service restart. Verify real screen footer, metadata and player return; previous lyrics backend 127 Python tests passed. PC companion deferred. Main is authoritative documentation.
 
 Historical initial plan (superseded where newer checkpoints record completion):
 
@@ -747,3 +747,7 @@ User confirmed five of ten physical checks for lyrics feature: Lyrics button app
 ### Lyrics synchronisation initial physical confirmation (2026-11-29)
 
 Following the five previously confirmed lyrics checks, user reports the lyrics work on a suggested test track with synchronised lyrics. This supports initial live synchronisation functionality; earlier tracks may have only plain lyrics, but their provider status was not established. Do not record exact listening history or lyrics. Skip/pause/missing-lyrics handling and detailed timing accuracy have not been individually confirmed. Retain current implementation and provider; next seek physical layout feedback and complete remaining targeted checks if needed. No code changes, restarts or new dependencies. 127 Python tests previously passed; full Node/browser suite and performance soak pending.
+
+### Lyrics footer correction (2026-11-29)
+
+User reported lyrics generally working and provided physical layout feedback: artwork overlaps scrolling lyrics, track metadata not visible as intended, unwanted chevron in Player button. Earlier response described edits but did not commit them; service restart consequently did not change UI. Implemented prototype fc56711005bd772422984de6cff01767cbd8f7c5: remove chevron, constrained grid with independent scrolling row and reserved 64px footer, move original artwork node into footer and restore to player on close, flexible title/artist text, height-based end spacer. Preserve dynamic background, lyric lookup/timing and playback. Full app.js parse and 22 isolated JS assertions passed, no browser or device layout verification yet. Static assets only: Pi fast-forward and reload, no service restart or APK rebuild. Verify both views and compact rail open/closed, metadata, track changes and lyric scroll. No screenshots, lyric text or private data committed.
