@@ -27,6 +27,19 @@ class LocalTests(unittest.TestCase):
         self.headers={"X-Desk-Preview":"1","Origin":self.url}
     def test_requires_header(self):
         self.assertEqual(self.client.get("/api/spotify/state",base_url=self.url).status_code,403)
+    def test_lyrics_current_track_boundary(self):
+        path="/api/spotify/lyrics"
+        self.assertEqual(self.client.get(path,base_url=self.url).status_code,403)
+        self.assertEqual(self.client.get(path+"?url=https://example.com",base_url=self.url,headers=self.headers).status_code,403)
+        self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers,environ_overrides={"REMOTE_ADDR":"192.168.50.20"}).status_code,403)
+        self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).json["status"],"unavailable")
+        item={"type":"track","uri":"spotify:track:Example123","name":"Synthetic title","artists":[{"name":"Synthetic artist"}],"album":{"name":"Synthetic album"},"duration_ms":90000}
+        with patch.object(s,"token",{"access_token":"fake"}),patch.object(s,"spotify_health",("connected",s.time.monotonic())),patch.object(s,"playback_cache",(s.time.monotonic(),{"item":item,"device":{"id":"d"}})),patch.object(s.lyrics_service.service,"snapshot",return_value={"status":"pending"}) as lookup:
+            data=self.client.get(path,base_url=self.url,headers=self.headers).json
+            self.assertEqual(data,{"status":"pending","trackKey":"spotify:track:Example123"})
+            lookup.assert_called_once_with("spotify:track:Example123",{"track_name":"Synthetic title","artist_name":"Synthetic artist","album_name":"Synthetic album","duration":90})
+        self.assertEqual(self.client.post(path,base_url=self.url,headers=self.headers,json={}).status_code,405)
+
     def test_pc_state_loopback_read_only(self):
         path="/api/pc/state"
         with patch.object(s.pc_client,"snapshot",return_value={"connected":True,"hasPlayback":False}) as snapshot:

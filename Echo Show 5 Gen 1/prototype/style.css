@@ -534,3 +534,27 @@ html[data-device-gateway="1"] #demo{display:none}
 #devices .device-option .device-name{min-width:0;flex:1;margin:0;font-size:inherit;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #screen[data-page=spotify] #devices .selection-mark{color:var(--spotify-accent)}
 
+
+/* Spotify lyrics: same page and album palette; one scrollable view. */
+.spotify-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.spotify-header-actions .themed-select{max-width:none}
+.spotify-header-actions #lyricsToggle{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.19);color:#fff;font-size:13px;font-weight:600;letter-spacing:0;padding:7px 12px;white-space:nowrap;min-height:36px}
+.spotify-header-actions #lyricsToggle[aria-pressed=true]{background:rgba(255,255,255,.23)}
+.spotify-layout[data-lyrics=true]{display:block;position:relative;min-height:0;flex:1}
+.spotify-layout[data-lyrics=true]>.player{display:none}
+.spotify-layout[data-lyrics=true]>.album{position:absolute;bottom:0;left:0;width:54px;height:54px;border-radius:7px;box-shadow:none}
+.lyrics-panel{height:100%;display:flex;flex-direction:column;gap:9px;min-height:0}
+.lyrics-list{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:10px clamp(8px,4vw,36px) 25px;touch-action:pan-y}
+.lyrics-list::-webkit-scrollbar{display:none}
+.lyrics-list[data-synced=true]{padding-bottom:42%}
+.lyrics-line{margin:0 0 19px;font-size:clamp(22px,3.8vw,36px);font-weight:750;line-height:1.24;white-space:pre-wrap;overflow-wrap:anywhere;color:#fff;text-shadow:0 1px 3px #0004}
+.lyrics-line[data-lyric-state=past]{opacity:.76}
+.lyrics-line[data-lyric-state=future]{opacity:.40}
+.lyrics-line[data-lyric-state=current]{opacity:1}
+.lyrics-message{font-size:clamp(16px,2.4vw,23px);line-height:1.4;color:#fff;opacity:.85;margin:24px 0}
+.lyrics-footer{height:54px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:66px}
+.lyrics-track{display:flex;flex-direction:column;gap:3px;min-width:0}
+.lyrics-track strong,.lyrics-track span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lyrics-track strong{font-size:18px}.lyrics-track span{font-size:13px;opacity:.78}
+.lyrics-footer small{font-size:10px;opacity:.7;white-space:nowrap;flex:none}
+@media(max-width:840px){.lyrics-line{font-size:clamp(20px,3.7vw,30px);margin-bottom:14px}.spotify-header-actions{gap:5px}.spotify-header-actions #lyricsToggle{padding:6px 9px}.lyrics-track strong{font-size:16px}.lyrics-footer{gap:5px}}

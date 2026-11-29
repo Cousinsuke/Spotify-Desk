@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'app.js'),'utf8');
+const start=source.indexOf('function lyricLineAt('),end=source.indexOf('function resetLyrics()',start);
+const fn=new Function(source.slice(start,end)+';return lyricLineAt')();
+for(const [ms,expected] of [[0,-1],[999,-1],[1000,0],[1500,0],[2000,1],[3000,2],[9999,2]])assert.equal(fn([{ms:1000},{ms:2000},{ms:3000}],ms),expected);
+assert.equal(fn([],1000),-1);
+assert.ok(source.includes("el.textContent=row.text"));
+assert.ok(source.includes("generation!==lyricsGeneration||key!==lyricsKey"));
+assert.ok(source.includes("if(document.hidden)resetLyrics()"));
+console.log('Lyrics timestamp and lifecycle guards passed');

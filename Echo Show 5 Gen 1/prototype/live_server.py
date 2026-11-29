@@ -18,6 +18,7 @@ import glucose_service
 import public_calendar_service
 import system_service
 import pc_client
+import lyrics_service
 from pc_protocol import command_body as pc_command_body
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -401,6 +402,20 @@ def devices(force=False):
                other_active=any(row["active"] and row["id"]!=expected for row in rows))
     devices_cache=(now,rows)
     return rows
+
+@app.get("/api/spotify/lyrics")
+def lyrics_state():
+    if request.remote_addr != HOST or request.args:
+        return jsonify(error="Local current-track lyrics access only"),403
+    cached=playback_cache
+    if not token or spotify_health[0]!="connected" or not cached or time.monotonic()-cached[0]>20:
+        return jsonify(status="unavailable",trackKey=None)
+    playback=cached[1]
+    match=lyrics_service.signature(playback.get("item"))
+    if not match or not (playback.get("device") or {}).get("id"):
+        return jsonify(status="unavailable",trackKey=None)
+    key,params=match
+    return jsonify(trackKey=key,**lyrics_service.service.snapshot(key,params))
 
 @app.get("/api/spotify/devices")
 def list_devices():

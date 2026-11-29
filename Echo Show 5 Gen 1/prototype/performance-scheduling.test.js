@@ -27,7 +27,7 @@ run(true);run(false);
 assert.ok(source.includes("function updateLiveProgress(){if(document.hidden)return;"));
 assert.ok(source.includes('queueHomeMarquees();\n  syncLiveProgressTimer();'));
 assert.ok(source.includes("}syncLiveProgressTimer()}\nfunction navigate"));
-assert.ok(source.includes("else closeThemedSelect(false);syncLiveProgressTimer()"));
+assert.ok(source.includes("else closeThemedSelect(false);if(document.hidden)resetLyrics();else if(lyricsOpen)syncLyricsView(pcSelected?pcState:live.state);syncLiveProgressTimer()"));
 assert.equal((source.match(/setInterval\(updateLiveProgress,200\)/g)||[]).length,1);
 const clock=source.slice(source.indexOf('function clock(){'),source.indexOf('function homeClockMarkup()'));
 assert.ok(!clock.includes('new Intl.DateTimeFormat'));
