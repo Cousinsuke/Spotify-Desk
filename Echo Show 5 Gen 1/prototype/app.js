@@ -187,8 +187,9 @@ function save(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}apply
 function schedule(){clearTimeout(timer);if(expanded&&!overlay&&!themedSelectOpen&&prefs.autoHide[active]&&!rail.contains(document.activeElement))timer=setTimeout(()=>setRail(false),prefs.delay*1000)}
 function setRail(value){expanded=value;screen.classList.toggle('expanded',value);rail.inert=!value;rail.setAttribute('aria-hidden',String(!value));reveal.hidden=value;schedule()}
 function renderRail(){rail.dataset.drawerOpen=String(overlay==='drawer');rail.innerHTML=appRailIds(prefs.appLayout).map(id=>'<button data-page="'+id+'" aria-label="'+apps[id]+'" '+(active===id?'aria-current="page"':'')+'>'+icon(id)+'</button>').join('')+'<button data-open="drawer" aria-label="Apps" aria-expanded="'+(overlay==='drawer')+'">'+icon('apps')+'</button>'}
+const homeDateFormatter=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long'});
 function clock(){
-  if(active!=='home')return;
+  if(active!=='home'||document.hidden)return;
   const now=new Date(),parts=homeClockParts(now.getHours(),now.getMinutes()),label=parts.hour+':'+parts.minute,face=$('clock');
   if(!face)return;
   if(face.getAttribute('aria-label')!==label){
@@ -197,8 +198,8 @@ function clock(){
     else if(prefs.homeClock==='analogue'){face.style.setProperty('--hour-angle',parts.hourAngle+'deg');face.style.setProperty('--minute-angle',parts.minuteAngle+'deg')}
     else face.textContent=label;
   }
-  const date=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long'}).format(now);
-  if($('date')&&$('date').textContent!==date)$('date').textContent=date;
+  const dateEl=$('date');
+  if(dateEl){const date=homeDateFormatter.format(now);if(dateEl.textContent!==date)dateEl.textContent=date;}
 }
 function homeClockMarkup(){
   if(prefs.homeClock==='blocks')return '<span id="homeHours"></span><span class="clock-colon" aria-hidden="true">:</span><span id="homeMinutes"></span>';
@@ -283,9 +284,9 @@ function updateHomeProgress(){
   const duration=liveEnabled?(pcSelected?s.durationMs/1000:s.duration):music.tracks[playback.index].duration;
   const position=liveEnabled?(pcSelected?pcPosition():live.position()):playback.position;
   const v=homeProgressValues(available,position,duration),bar=$('homeProgressBar');
-  const elapsed=v?music.time(v.elapsed):'--:--',total=v?music.time(v.total):'--:--';
   const signature=v?v.elapsed+'/'+v.total:'unavailable';
   if(bar.dataset.progress===signature)return;
+  const elapsed=v?music.time(v.elapsed):'--:--',total=v?music.time(v.total):'--:--';
   bar.dataset.progress=signature;
   if(v)bar.setAttribute('aria-valuenow',String(v.percent));else bar.removeAttribute('aria-valuenow');
   bar.setAttribute('aria-valuetext',v?elapsed+' of '+total:'Unavailable');
@@ -335,6 +336,7 @@ function renderHome(){
     for(const el of page.querySelectorAll('.home-marquee'))homeMarqueeObserver.observe(el);
   }
   queueHomeMarquees();
+  syncLiveProgressTimer();
 }
 let calendarSelected=null,calendarShown=null,calendarToday=null,calendarData={status:'loading',events:[]},calendarRequest=null,calendarDataMonth=null;
 const calendarEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -413,7 +415,7 @@ async function refreshSystem(){
   catch{if(active==='system'&&generation===systemGeneration){systemFailed=true;systemData=null;renderSystem()}}
   finally{systemRequest=false}
 }
-function renderPage(){if(active!=='home')stopHomeMarquees();screen.dataset.page=active;renderRail();if(active==='home'){renderHome()}else if(active==='spotify'){renderSpotify();if(liveEnabled)live.refresh()}else if(active==='weather'){renderWeather()}else if(active==='glucose'){renderGlucose()}else if(active==='settings'){renderSettings()}else if(active==='calendar'){renderCalendar();refreshCalendar()}else if(active==='system'){renderSystem();refreshSystem();if(liveEnabled)live.refresh()}else{page.innerHTML='<div class="placeholder"><h1>'+apps[active]+'</h1><p>This page is planned for a later prototype increment. No live service is connected.</p><button data-page="home">Return Home</button></div>'}}
+function renderPage(){if(active!=='home')stopHomeMarquees();screen.dataset.page=active;renderRail();if(active==='home'){renderHome()}else if(active==='spotify'){renderSpotify();if(liveEnabled)live.refresh()}else if(active==='weather'){renderWeather()}else if(active==='glucose'){renderGlucose()}else if(active==='settings'){renderSettings()}else if(active==='calendar'){renderCalendar();refreshCalendar()}else if(active==='system'){renderSystem();refreshSystem();if(liveEnabled)live.refresh()}else{page.innerHTML='<div class="placeholder"><h1>'+apps[active]+'</h1><p>This page is planned for a later prototype increment. No live service is connected.</p><button data-page="home">Return Home</button></div>'}syncLiveProgressTimer()}
 function navigate(id){if(id!=='home'&&!enabledAppIds.includes(id))return;if(glucoseObserver){glucoseObserver.disconnect();glucoseObserver=null}closeOverlay(false);active=id;systemGeneration++;if(id==='system'){systemData=null;systemFailed=false;echoData=null}if(id==='calendar')calendarReset();renderPage();setRail(true);if(weather.enabled&&['home','weather'].includes(active))weather.refresh();if(glucoseLive.enabled&&['home','glucose'].includes(active)){updateLiveGlucose();glucoseLive.refresh()}}
 function closeOverlay(restore=true){closeThemedSelect(false);const previous=overlay;overlay=null;drawer.hidden=true;quick.hidden=true;$('devices').hidden=true;$('weatherDetails').hidden=true;shade.hidden=true;renderRail();if(restore){if(previous==='quick')$('quickHandle').focus();else if(previous==='devices')$('deviceSelect')?.focus();else if(previous==='weather')(page.querySelector('[data-weather-day="'+weatherDay+'"]')||page.querySelector('[data-hour-day="'+weatherDay+'"]')||$('forecastDays'))?.focus();else rail.querySelector('[data-open=drawer]')?.focus()}schedule()}
 function openOverlay(id,devicePurpose='all'){closeThemedSelect(false);overlay=id;clearTimeout(timer);shade.hidden=false;drawer.hidden=id!=='drawer';quick.hidden=id!=='quick';$('devices').hidden=id!=='devices';$('weatherDetails').hidden=id!=='weather';if(id==='drawer'){setRail(true);drawer.innerHTML='<header>Apps<button data-close aria-label="Close Apps">×</button></header><div class="app-grid">'+prefs.appLayout.order.map(a=>'<button data-page="'+a+'">'+icon(a)+apps[a]+'</button>').join('')+'</div>'}else if(id==='devices'){renderDevices(devicePurpose)}else if(id==='weather'){renderWeatherDetails()}else{renderQuick()}renderRail();(id==='drawer'?drawer:id==='devices'?$('devices'):id==='weather'?$('weatherDetails'):quick).querySelector('[data-close]')?.focus()}
@@ -877,7 +879,18 @@ function renderPCState(){
  text('liveError',s.connected?(pcMessage||(s.canControl||pcBusy?'PC media session · local controls':'PC controls unavailable · check companion')):s.error||'PC companion unavailable');
  updateLiveProgress();
 }
-function updateLiveProgress(){if(active==='home'){updateHomeProgress();return}if(!liveEnabled||active!=='spotify'||!$('seek')||seeking)return;const pos=pcSelected?pcPosition():live.position(),seek=$('seek');if(seek.value!==String(Math.floor(pos)))seek.value=Math.floor(pos);const elapsed=music.time(Math.floor(pos));if($('elapsed').textContent!==elapsed)$('elapsed').textContent=elapsed;}
+function updateLiveProgress(){if(document.hidden)return;if(active==='home'){updateHomeProgress();return}if(!liveEnabled||active!=='spotify'||!$('seek')||seeking)return;const pos=pcSelected?pcPosition():live.position(),seek=$('seek');if(seek.value!==String(Math.floor(pos)))seek.value=Math.floor(pos);const elapsed=music.time(Math.floor(pos));if($('elapsed').textContent!==elapsed)$('elapsed').textContent=elapsed;}
+// A single progress timer, only while the live progress UI actually exists.
+let liveProgressTimer=null;
+function syncLiveProgressTimer(){
+  const wanted=liveEnabled&&!document.hidden&&((active==='spotify'&&!!$('seek'))||(active==='home'&&!!$('homeProgress')));
+  if(!wanted){
+    if(liveProgressTimer!==null){clearInterval(liveProgressTimer);liveProgressTimer=null}
+    return;
+  }
+  updateLiveProgress();
+  if(liveProgressTimer===null)liveProgressTimer=setInterval(updateLiveProgress,200);
+}
 // Theme-native dropdowns: retain real selects as internal state and dispatch the same
 // change event as before. No native Android select picker is exposed to touch.
 screen.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen'||e.pointerType==='mouse')screen.dataset.input='touch'},true);
@@ -966,8 +979,8 @@ const themedSelectObserver=new MutationObserver(records=>{
 });
 themedSelectObserver.observe(screen,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','selected']});
 apply();renderPage();syncThemedSelects();setRail(true);
-document.addEventListener('visibilitychange',()=>{screen.dataset.homeVisible=String(!document.hidden);if(!document.hidden){queueHomeMarquees();updateNightMode();if(liveEnabled)live.refresh(true);if(pcSelected)refreshPC()}else closeThemedSelect(false)});
-if(liveEnabled){$('demo').textContent=document.documentElement.dataset.deviceGateway==='1'?'':'LOCAL TEST · SECONDARY DISPLAY';screen.style.setProperty('--album-color','#40434c');screen.style.setProperty('--album-dark','#15171a');live.onChange=renderLiveState;live.refresh();setInterval(()=>{if(document.hidden||!(nativeVolumeRouting||['spotify','home','system'].includes(active)))return;const now=performance.now(),interval=active==='spotify'?2000:5000;if(now-lastSpotifyPoll>=interval){lastSpotifyPoll=now;live.refresh()}},1000);setInterval(updateLiveProgress,200);setInterval(()=>{if(pcSelected&&['spotify','home'].includes(active))refreshPC()},2000)}
+document.addEventListener('visibilitychange',()=>{screen.dataset.homeVisible=String(!document.hidden);if(!document.hidden){clock();queueHomeMarquees();updateNightMode();if(liveEnabled)live.refresh(true);if(pcSelected)refreshPC()}else closeThemedSelect(false);syncLiveProgressTimer()});
+if(liveEnabled){$('demo').textContent=document.documentElement.dataset.deviceGateway==='1'?'':'LOCAL TEST · SECONDARY DISPLAY';screen.style.setProperty('--album-color','#40434c');screen.style.setProperty('--album-dark','#15171a');live.onChange=renderLiveState;live.refresh();setInterval(()=>{if(document.hidden||!(nativeVolumeRouting||['spotify','home','system'].includes(active)))return;const now=performance.now(),interval=active==='spotify'?2000:5000;if(now-lastSpotifyPoll>=interval){lastSpotifyPoll=now;live.refresh()}},1000);setInterval(()=>{if(pcSelected&&['spotify','home'].includes(active))refreshPC()},2000)}
 setInterval(()=>{if(active==='calendar'&&!document.hidden)refreshCalendar();if(active==='system'&&!document.hidden)refreshSystem()},5000);
 setInterval(()=>{clock();updateNightMode();if(active==='calendar'&&calendarToday!==calendarKey(new Date()))renderCalendar();if(!liveEnabled){playback=music.reduce(playback,'tick');if(active==='spotify'&&!overlay)updateSpotify();else if(active==='home'&&!document.hidden)updateHomeSampleSpotify()}},1000);
 
