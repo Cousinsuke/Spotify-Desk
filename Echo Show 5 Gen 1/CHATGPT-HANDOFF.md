@@ -28,7 +28,7 @@ The existing Gluroo reader and dashboard are already in the repository; a prior 
 
 ## Next step
 
-**Current priority (2026-11-29):** Pi fast-forwarded to lyrics commit `d2d21de`; all 127 Python tests passed via `.venv/bin/python`. Dependencies already installed. Next restart dashboard/gateway services, verify active, refresh Echo and test real lyrics layout/sync/track changes and player return. Full Node suite and physical validation pending. PC companion deferred. Main is authoritative documentation.
+**Current priority (2026-11-29):** Lyrics `d2d21de` deployed with 127 Python tests passed; user confirmed five physical checks (button, retrieval, background, metadata, player return). Sync/scroll/skip/pause/missing handling unconfirmed, not failed. Next distinguish synced/plain and test live synchronization. No additional code changes; PC companion deferred. Main is authoritative documentation.
 
 Historical initial plan (superseded where newer checkpoints record completion):
 
@@ -739,3 +739,7 @@ Verified prototype branch head d2d21de5b461ac2633d895a895ef68a3e41f3a65 contains
 ### Lyrics deployment preflight passed (2026-11-29)
 
 User confirmed Pi checkout fast-forward from 4258c28 to d2d21de (HEAD and origin/echo-show/prototype matched at time of pull). Full Python regression suite via .venv/bin/python: 127 tests in 0.989s, OK. Existing icalendar 7.3.2, recurring-ical-events 3.8.2 and waitress 3.0.2 already installed in project venv; earlier system Python import errors resolved. Expected synthetic certificate and authorization failure messages appeared during passing tests, not evidence of live failure. Node suite not run on Pi (Node absent); earlier isolated JS assertions only. Next restart dashboard and gateway user services, verify active, refresh paired Echo dashboard and test Lyrics appearance, real provider availability, synchronization and track transitions, missing/unsynced fallback, normal player return. Service restart and physical validation not yet reported. No additional app changes, credentials or raw logs committed.
+
+### Lyrics initial physical checks (2026-11-29)
+
+User confirmed five of ten physical checks for lyrics feature: Lyrics button appears, lyrics load for a supported song, dynamic background changes with album artwork, artwork/title/artist correct, Player returns to normal view. Current-line highlighting, automatic scrolling/sync, track skipping, pause sync and missing-lyrics message not confirmed (not reported as failed). Next distinguish synced versus plain LRCLIB result using footer (Lyrics · LRCLIB vs Unsynced lyrics · LRCLIB), test a known synced track during Xbox playback, then skip/pause and missing/instrumental cases. Request screenshot or redacted status/count diagnostic if necessary; do not publish real lyrics or listening history. No new app changes; physical synchronization and full Node/browser suite remain pending. Previous performance soak remains pending.
