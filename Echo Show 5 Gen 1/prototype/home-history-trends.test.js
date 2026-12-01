@@ -25,5 +25,7 @@ renderGlucoseTrend(el,'↗');assert.equal(el.hidden,false);assert.equal(el.attrs
 renderGlucoseTrend(el,'');assert.equal(el.hidden,true);assert.equal(el.innerHTML,'');
 assert.ok(source.includes("renderGlucoseTrend(trend,arrow)"));
 assert.ok(source.includes("renderGlucoseTrend(arrow,s.status==='stale'?'':p?.arrow||'')"));
-assert.ok(css.includes('#homeGlucoseTrend{font-size:1em'));
+assert.ok(css.includes('#homeGlucoseTrend{font-size:.85em'));
+assert.ok(css.includes('font-size:clamp(40px,6.4vw,54px);color:var(--glu-status-arrow)'));
+assert.ok(css.includes('.glucose-layout[data-view=live] .glucose-arrow{font-size:80px}'));
 console.log('Home historical Spotify metadata and glucose trend checks passed');
