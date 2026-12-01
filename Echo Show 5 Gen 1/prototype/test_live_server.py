@@ -377,11 +377,56 @@ class LocalTests(unittest.TestCase):
         self.assertEqual(s.TOKEN_PATH.stat().st_mode & 0o777,0o600)
         self.assertNotIn("access_token",json.loads(s.TOKEN_PATH.read_text()))
         s.token=s.read_refresh()
-        self.assertEqual(s.token,{"refresh_token":"synthetic-refresh","expires_at":0})
+        self.assertEqual(s.token,{"refresh_token":"synthetic-refresh","expires_at":0,"scopes":s.SCOPES})
         with patch.object(s.requests,"post",return_value=self.token_response(data={"access_token":"new-access","expires_in":3600})) as post,patch.object(s.requests,"request",return_value=self.token_response(204)):
             self.assertIsNone(s.spotify("GET","/me/player"))
             self.assertEqual(post.call_args.kwargs["data"]["refresh_token"],"synthetic-refresh")
         self.assertEqual(s.token["refresh_token"],"synthetic-refresh")
+    def test_scope_upgrade_preserves_old_cache_until_consent(self):
+        from urllib.parse import urlparse,parse_qs
+        s.save_refresh("old")
+        s.token=s.read_refresh()
+        with patch.object(s,"CLIENT","test-client"):
+            for query,expanded in (("",False),("?expand=1",True)):
+                r=self.client.get("/spotify/login"+query,base_url=self.url)
+                self.assertEqual(r.status_code,302)
+                params=parse_qs(urlparse(r.location).query)
+                expected=s.SCOPES+" "+s.EXTRA_SCOPES if expanded else s.SCOPES
+                self.assertEqual(params["scope"],[expected])
+                self.assertEqual(s.pending[3],expected)
+            self.assertEqual(s.read_refresh(),None) # different client cannot read original cache
+        self.assertEqual(s.read_refresh()["scopes"],s.SCOPES)
+        self.assertEqual(s.read_refresh()["refresh_token"],"old")
+
+    def test_expanded_scope_grant_and_refresh_preserved(self):
+        s.save_refresh("old");s.token=s.read_refresh()
+        full=s.SCOPES+" "+s.EXTRA_SCOPES
+        grant={"access_token":"synthetic-access","refresh_token":"expanded-refresh","expires_in":3600,"scope":full}
+        with patch.object(s.requests,"post",return_value=self.token_response(data=grant)):
+            s.exchange({"grant_type":"authorization_code","code":"fake"},requested_scopes=full)
+        self.assertEqual(s.read_refresh()["scopes"],full)
+        s.token=s.read_refresh()
+        with patch.object(s.requests,"post",return_value=self.token_response(data={"access_token":"new","expires_in":3600})):
+            s.exchange({"grant_type":"refresh_token","refresh_token":"expanded-refresh"})
+        self.assertEqual(s.token["scopes"],full)
+        self.assertEqual(s.read_refresh()["refresh_token"],"expanded-refresh")
+
+    def test_rejected_scope_grant_does_not_replace_old_token(self):
+        s.save_refresh("old");s.token=s.read_refresh()
+        previous=dict(s.token)
+        full=s.SCOPES+" "+s.EXTRA_SCOPES
+        with patch.object(s.requests,"post",return_value=self.token_response(data={"access_token":"new","refresh_token":"new-refresh","scope":"playlist-read-private","expires_in":3600})):
+            with self.assertRaises(s.ApiError):s.exchange({"grant_type":"authorization_code","code":"fake"},requested_scopes=full)
+        self.assertEqual(s.token,previous)
+        self.assertEqual(s.read_refresh()["refresh_token"],"old")
+
+    def test_partial_grant_records_actual_scopes(self):
+        full=s.SCOPES+" "+s.EXTRA_SCOPES
+        partial=s.SCOPES+" playlist-read-private"
+        with patch.object(s.requests,"post",return_value=self.token_response(data={"access_token":"new","refresh_token":"new-refresh","scope":partial,"expires_in":3600})):
+            s.exchange({"grant_type":"authorization_code","code":"fake"},requested_scopes=full)
+        self.assertEqual(s.read_refresh()["scopes"],partial)
+
     def test_rotated_refresh_is_saved(self):
         s.save_refresh("old")
         s.token=s.read_refresh()

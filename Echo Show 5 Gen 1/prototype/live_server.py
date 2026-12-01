@@ -29,6 +29,13 @@ PORT = 8765
 ORIGIN = f"http://{HOST}:{PORT}"
 REDIRECT = ORIGIN + "/spotify/callback"
 SCOPES = "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read user-library-modify"
+EXTRA_SCOPES = "playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public user-read-recently-played user-top-read user-follow-read user-follow-modify"
+
+def valid_scopes(value):
+    if not isinstance(value,str) or len(value)>4096:
+        return False
+    granted=set(value.split())
+    return set(SCOPES.split()) <= granted <= set((SCOPES+" "+EXTRA_SCOPES).split())
 ROOT = Path(__file__).resolve().parent
 CLIENT = os.environ.get("SPOTIPY_CLIENT_ID", "").strip()
 TOKEN_PATH = ROOT / ".spotify_token.json"
@@ -89,8 +96,8 @@ def read_refresh():
                 raise ValueError("Unsafe cache")
             data = json.loads(f.read(16384))
         if (isinstance(data, dict) and data.get("client_id") == CLIENT
-                and data.get("scopes") == SCOPES and valid_secret(data.get("refresh_token"))):
-            return {"refresh_token": data["refresh_token"], "expires_at": 0}
+                and valid_scopes(data.get("scopes")) and valid_secret(data.get("refresh_token"))):
+            return {"refresh_token": data["refresh_token"], "expires_at": 0, "scopes":data["scopes"]}
     except FileNotFoundError:
         pass
     except (OSError, ValueError, UnicodeError):
@@ -100,15 +107,17 @@ def read_refresh():
 def valid_secret(value):
     return isinstance(value, str) and 0 < len(value) <= 8192 and not any(c.isspace() or ord(c) < 32 for c in value)
 
-def save_refresh(secret):
+def save_refresh(secret, scopes=None):
     """Atomic owner-only file; no access token or account data on disk."""
+    scopes=SCOPES if scopes is None else scopes
+    if not valid_scopes(scopes): return False
     tmp = None
     try:
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=TOKEN_PATH.parent,
                                          prefix=".cache-spotify-token-", delete=False) as f:
             tmp = Path(f.name)
             os.fchmod(f.fileno(), 0o600)
-            json.dump({"client_id": CLIENT, "scopes": SCOPES, "refresh_token": secret}, f)
+            json.dump({"client_id": CLIENT, "scopes": scopes, "refresh_token": secret}, f)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, TOKEN_PATH)
@@ -126,7 +135,7 @@ def clear_refresh():
     except OSError:
         print("Spotify: could not remove expired authorization cache.", flush=True)
 
-def exchange(data):
+def exchange(data, requested_scopes=None):
     global token, refresh_retry_at
     refreshing = data.get("grant_type") == "refresh_token"
     if refreshing and time.monotonic() < refresh_retry_at:
@@ -161,11 +170,18 @@ def exchange(data):
     if not valid_secret(secret):
         if refreshing: refresh_retry_at = time.monotonic() + 30
         raise ApiError(502,"Spotify did not return a valid refresh token.")
-    token = {"access_token":new["access_token"],"refresh_token":secret,"expires_at":time.monotonic()+expiry}
+    prior_scopes=(token or {}).get("scopes",SCOPES)
+    expected=prior_scopes if refreshing else (requested_scopes or SCOPES)
+    granted=new.get("scope",expected)
+    if not valid_scopes(granted) or not set(granted.split()) <= set(expected.split()):
+        if refreshing: refresh_retry_at=time.monotonic()+30
+        raise ApiError(403,"Spotify did not grant the required playback permissions. Existing authorization has not been replaced.")
+    token = {"access_token":new["access_token"],"refresh_token":secret,"expires_at":time.monotonic()+expiry,"scopes":granted}
     refresh_retry_at = 0
-    if not refreshing or secret != data.get("refresh_token"):
-        if not save_refresh(secret):
-            clear_refresh()
+    if not refreshing or secret != data.get("refresh_token") or set(granted.split())!=set(prior_scopes.split()):
+        if not save_refresh(secret,granted):
+            # Preserve the prior cache on a failed atomic write.
+            print("Spotify: authorization updated in memory only; reconnect may be needed after restart.",flush=True)
 
 def spotify(method,path,params=None,body=None):
     global token,backoff
@@ -215,8 +231,15 @@ def login():
     verifier=secrets.token_urlsafe(64)
     challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
     state=secrets.token_urlsafe(32)
-    pending=(state,verifier,time.monotonic()+600)
-    response = redirect("https://accounts.spotify.com/authorize?"+urlencode({"response_type":"code","client_id":CLIENT,"scope":SCOPES,"redirect_uri":REDIRECT,"state":state,"code_challenge_method":"S256","code_challenge":challenge}))
+    if request.args and (set(request.args)!={"expand"} or request.args.getlist("expand")!=["1"]):
+        raise ApiError(400,"Invalid Spotify login option.")
+    # Do not request extra permissions unless the local user explicitly chooses upgrade.
+    expand=request.args.get("expand")=="1"
+    scopes=SCOPES+" "+EXTRA_SCOPES if expand else (token or {}).get("scopes",SCOPES)
+    pending=(state,verifier,time.monotonic()+600,scopes)
+    params={"response_type":"code","client_id":CLIENT,"scope":scopes,"redirect_uri":REDIRECT,"state":state,"code_challenge_method":"S256","code_challenge":challenge}
+    if expand: params["show_dialog"]="true"
+    response = redirect("https://accounts.spotify.com/authorize?"+urlencode(params))
     response.set_cookie("desk_oauth_state",state,max_age=600,httponly=True,samesite="Lax",path="/spotify/callback")
     return response
 
@@ -226,7 +249,7 @@ def callback():
     item,pending=pending,None
     if not item or time.monotonic()>item[2] or not secrets.compare_digest(request.args.get("state",""),item[0]) or not secrets.compare_digest(request.cookies.get("desk_oauth_state",""),item[0]) or not request.args.get("code"):
         raise ApiError(400,"Authorization cancelled, expired or state mismatch. Open /spotify/login again.")
-    exchange({"grant_type":"authorization_code","code":request.args["code"],"redirect_uri":REDIRECT,"code_verifier":item[1]})
+    exchange({"grant_type":"authorization_code","code":request.args["code"],"redirect_uri":REDIRECT,"code_verifier":item[1]},requested_scopes=item[3])
     saved_cache.clear()
     playback_cache=devices_cache=last_snapshot=last_seen=None
     resume_blocked=False
