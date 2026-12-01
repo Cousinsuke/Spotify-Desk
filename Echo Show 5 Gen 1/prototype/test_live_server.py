@@ -104,7 +104,9 @@ class LocalTests(unittest.TestCase):
             upstream.assert_called_once_with("GET","/me/tracks",{"limit":20,"offset":20})
             upstream.reset_mock();upstream.return_value={"items":[{"item":item}],"next":None}
             path="/api/spotify/detail?kind=playlist&id="+ident
-            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).json["items"][0]["uri"],uri)
+            row=self.client.get(path,base_url=self.url,headers=self.headers).json["items"][0]
+            self.assertEqual(row["uri"],uri)
+            self.assertEqual(row["position"],0)
             upstream.assert_called_once_with("GET","/playlists/"+ident+"/items",{"limit":20,"offset":0})
             upstream.side_effect=s.ApiError(403,"Private")
             self.assertTrue(self.client.get(path,base_url=self.url,headers=self.headers).json["restricted"])

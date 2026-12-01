@@ -586,13 +586,15 @@ def spotify_catalogue():
     if not isinstance(data,dict) or not isinstance(data.get("items"),list):
         raise ApiError(502,"Invalid catalogue response.")
     rows=[]
-    for raw in data["items"][:page_size]:
+    for position,raw in enumerate(data["items"][:page_size],start=offset):
         if wrap and isinstance(raw,dict):
             item=raw.get(wrap)
             if wrap=="item" and item is None:item=raw.get("track")
         else:item=raw
         row=search_summary(item,result_kind)
-        if row:rows.append(row)
+        if row:
+            if ident and kind=="playlist":row["position"]=position
+            rows.append(row)
     cursor=None
     if not ident and kind=="artist" and data.get("next") and isinstance(data.get("cursors"),dict):
         after=data["cursors"].get("after")

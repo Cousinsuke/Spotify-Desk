@@ -1,0 +1,7 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const js=fs.readFileSync(path.join(__dirname,'app.js'),'utf8');new Function(js);
+const move=new Function(js.slice(js.indexOf('function playlistMove('),js.indexOf('function playlistTrackEditor('))+'return playlistMove')();
+for(const [start,direction,expected] of [[1,-1,{start:1,before:0}],[1,1,{start:1,before:3}],[0,-1,null],[-1,1,null],[1,0,null],[3.5,1,null]])assert.deepEqual(move(start,direction),expected);
+for(const s of ["action:'reorder'","action:'remove'","action:'add'","Remove all occurrences","data.items.slice(0,20)","playlistWriteBusy=true","create?'false'","openPlaylistEditor(view,true)","Spotify verifies the playlist version"])assert.ok(js.includes(s),s);
+console.log('Playlist management: 15 checks passed');

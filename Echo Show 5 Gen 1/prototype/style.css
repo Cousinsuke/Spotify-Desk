@@ -697,3 +697,21 @@ html[data-device-gateway="1"] #demo{display:none}
 .spotify-detail-actions button:first-child{background:#1ed760;color:#07190d;border-color:#1ed760}
 .spotify-catalogue-paging{display:flex;justify-content:center;align-items:center;gap:10px;margin:10px 0;font-size:12px}
 @media(max-width:840px){.spotify-detail-art{width:90px;height:90px}.spotify-detail-meta h2{font-size:20px}}
+
+/* Stage 7A: explicit playlist management. */
+.spotify-playlist-create{padding:7px 12px;min-height:36px;font-size:13px;margin:4px 0 8px}
+#devices[data-playlist-panel=true]{width:min(640px,92%);max-height:94%;padding:12px 16px}
+#devices[data-playlist-panel=true] header{margin-bottom:6px}
+.spotify-playlist-panel-content{display:flex;flex-direction:column;gap:10px}
+.spotify-playlist-form{display:flex;flex-direction:column;gap:7px;padding:8px;border-radius:9px;background:#ffffff0b}
+.spotify-playlist-form h2,.spotify-playlist-panel-content h2{font-size:17px;margin:4px 0}
+.spotify-playlist-field{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.spotify-playlist-field input,.spotify-playlist-field textarea,.spotify-playlist-field select{min-width:0;width:100%;padding:7px 9px;color:#f5f5f5;background:#202522;border:1px solid #ffffff32;border-radius:7px;font:inherit}
+.spotify-playlist-form>button{min-height:36px;background:#1ed760;color:#07190d;border-color:#1ed760}
+.spotify-playlist-track{display:flex;align-items:center;gap:5px;margin:5px 0;padding:5px;background:#ffffff0b;border-radius:7px}
+.spotify-playlist-track>span:not(.spotify-home-art){flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spotify-playlist-track button,.spotify-playlist-confirm button{padding:6px 8px;min-height:32px;font-size:12px}
+.spotify-playlist-confirm{padding:8px;border:1px solid #ffaf7870;border-radius:7px}
+.spotify-playlist-confirm p{font-size:12px;margin:0 0 6px}
+#screen[data-playlist-editing=true]{position:fixed;top:0;left:50%;transform:translateX(-50%);height:min(480px,var(--playlist-visible-height,100vh));max-height:none;aspect-ratio:auto;width:min(960px,100vw)}
+#screen[data-playlist-editing=true] #devices[data-playlist-panel=true]{top:2px;transform:translateX(-50%);max-height:calc(100% - 4px);width:min(700px,96%);padding:6px 10px}
