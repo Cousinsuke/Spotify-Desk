@@ -10,7 +10,7 @@ assert.match(icons.saved,/<path[^>]*stroke="#090909"/);
 assert.match(icons.save,/<circle[^>]*\/><path d="M7 12h10M12 7v10"/);
 assert.ok(!icons.save.includes('fill="currentColor"'));
 assert.match(css,/--spotify-accent:#26d765/);
-assert.ok(css.includes('#screen[data-page=spotify] .player-bottom #saveSong[aria-pressed=true]{color:var(--spotify-accent)}'));
+assert.ok(css.includes('#screen[data-page=spotify] #saveSong[aria-pressed=true]{color:var(--spotify-accent)}'));
 assert.ok(css.includes('#screen[data-page=spotify] .player-bottom #deviceLabel{color:var(--spotify-accent)}'));
 assert.ok(css.includes('#screen[data-page=spotify] #devices .device-option[aria-pressed=true] span{color:var(--spotify-accent)}'));
 console.log('Spotify accent and saved icon checks passed');
