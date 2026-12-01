@@ -25,6 +25,34 @@ class LocalTests(unittest.TestCase):
         s.resume_blocked=False
         self.url=s.ORIGIN
         self.headers={"X-Desk-Preview":"1","Origin":self.url}
+    def test_spotify_capability_boundary(self):
+        path="/api/spotify/diagnostics/capability"
+        with patch.object(s,"spotify") as upstream:
+            self.assertEqual(self.client.get(path+"?feature=queue",base_url=self.url).status_code,403)
+            self.assertEqual(self.client.get(path+"?feature=queue",base_url=self.url,headers=self.headers,environ_overrides={"REMOTE_ADDR":"192.168.1.5"}).status_code,403)
+            for query in ("","?feature=unknown","?feature=queue&feature=search","?feature=queue&url=https://example.com"):
+                self.assertEqual(self.client.get(path+query,base_url=self.url,headers=self.headers).status_code,400)
+            self.assertEqual(self.client.get(path+"?feature=queue",base_url=self.url,headers=self.headers).status_code,401)
+            self.assertEqual(self.client.post(path+"?feature=queue",base_url=self.url,headers=self.headers).status_code,405)
+            upstream.assert_not_called()
+
+    def test_spotify_capability_counts_and_errors(self):
+        path="/api/spotify/diagnostics/capability?feature="
+        s.token={"access_token":"synthetic"}
+        with patch.object(s,"spotify",return_value={"queue":[{"name":"private song","uri":"private uri"}],"currently_playing":{"name":"private"}}) as upstream:
+            response=self.client.get(path+"queue",base_url=self.url,headers=self.headers)
+            self.assertEqual(response.json,{"feature":"queue","status":200,"available":True,"items":1})
+            upstream.assert_called_once_with("GET","/me/player/queue",{})
+            upstream.return_value={"tracks":{"items":[]}}
+            self.assertEqual(self.client.get(path+"search",base_url=self.url,headers=self.headers).json,{"feature":"search","status":200,"available":True,"items":0})
+            upstream.return_value=None
+            self.assertEqual(self.client.get(path+"queue",base_url=self.url,headers=self.headers).json["status"],204)
+            upstream.return_value={"unexpected":True}
+            self.assertFalse(self.client.get(path+"queue",base_url=self.url,headers=self.headers).json["available"])
+            for code in (401,403,404,429,502):
+                upstream.side_effect=s.ApiError(code,"private error")
+                self.assertEqual(self.client.get(path+"recent",base_url=self.url,headers=self.headers).json,{"feature":"recent","status":code,"available":False})
+
     def test_requires_header(self):
         self.assertEqual(self.client.get("/api/spotify/state",base_url=self.url).status_code,403)
     def test_lyrics_current_track_boundary(self):

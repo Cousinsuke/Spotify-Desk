@@ -337,6 +337,40 @@ def compare_track_sources():
     result["sameDevice"]=a==b if a and b else None
     return jsonify(result)
 
+# Local on-demand capability checks, deliberately absent from the device gateway.
+# Fixed, read-only requests; never return Spotify payloads, IDs or credentials.
+CAPABILITY_PROBES = {
+    "queue": ("/me/player/queue", {}, ("queue",)),
+    "search": ("/search", {"q":"Sub Focus","type":"track","limit":1}, ("tracks","items")),
+    "liked": ("/me/tracks", {"limit":1}, ("items",)),
+    "albums": ("/me/albums", {"limit":1}, ("items",)),
+    "playlists": ("/me/playlists", {"limit":1}, ("items",)),
+    "recent": ("/me/player/recently-played", {"limit":1}, ("items",)),
+    "top": ("/me/top/tracks", {"limit":1}, ("items",)),
+    "artists": ("/me/following", {"type":"artist","limit":1}, ("artists","items")),
+}
+
+@app.get("/api/spotify/diagnostics/capability")
+def spotify_capability():
+    if request.remote_addr != HOST:
+        raise ApiError(403,"Local diagnostics only.")
+    name=request.args.get("feature")
+    if set(request.args)!={"feature"} or len(request.args.getlist("feature"))!=1 or name not in CAPABILITY_PROBES:
+        raise ApiError(400,"Unknown capability.")
+    if not token:
+        raise ApiError(401,"Spotify not connected.")
+    path,params,keys=CAPABILITY_PROBES[name]
+    try:
+        result=spotify("GET",path,params)
+    except ApiError as e:
+        return jsonify(feature=name,status=e.status,available=False)
+    if result is None:
+        return jsonify(feature=name,status=204,available=True,items=None)
+    for key in keys:
+        result=result.get(key) if isinstance(result,dict) else None
+    return jsonify(feature=name,status=200,available=isinstance(result,list),
+                   items=len(result) if isinstance(result,list) else None)
+
 @app.get("/api/spotify/state")
 def state():
     global last_snapshot,last_seen,resume_blocked,spotify_health
