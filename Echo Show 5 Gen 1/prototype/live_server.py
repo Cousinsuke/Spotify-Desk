@@ -597,7 +597,15 @@ def spotify_catalogue():
     if not ident and kind=="artist" and data.get("next") and isinstance(data.get("cursors"),dict):
         after=data["cursors"].get("after")
         if isinstance(after,str) and re.fullmatch(r"[A-Za-z0-9]{22}",after) and after!=query.get("after"):cursor=after
-    next_offset=offset+page_size if data.get("next") and offset+page_size<=10000 and (ident or kind!="artist") else None
+    more=bool(data.get("next"))
+    if ident and kind=="artist":
+        # Artist pagination metadata may be incomplete. Advance only on
+        # a non-empty page with a provider hint or a full page. Never
+        # follow provider URLs; an empty page ends the sequence.
+        count=len(data["items"])
+        total=data.get("total")
+        more=count>0 and (more or (type(total) is int and total>offset+page_size) or count>=page_size)
+    next_offset=offset+page_size if more and offset+page_size<=10000 and (ident or kind!="artist") else None
     return jsonify(items=rows,nextOffset=next_offset,nextAfter=cursor,restricted=False)
 
 @app.get("/api/spotify/state")

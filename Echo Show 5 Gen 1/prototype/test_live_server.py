@@ -129,6 +129,22 @@ class LocalTests(unittest.TestCase):
             for invalid in (path+"&offset=5","/api/spotify/detail?kind=album&id="+ident+"&offset=10"):
                 self.assertEqual(self.client.get(invalid,base_url=self.url,headers=self.headers).status_code,400)
 
+    def test_artist_releases_missing_next_metadata(self):
+        s.token={"access_token":"synthetic"}
+        ident="A"*22
+        item={"type":"album","name":"Release","uri":"spotify:album:"+"B"*22}
+        path="/api/spotify/detail?kind=artist&id="+ident
+        with patch.object(s,"spotify") as upstream:
+            for items,total,link,expected in ((10,None,None,10),(10,10,None,10),(3,25,None,10),(3,3,None,None),(0,25,"ignored",None)):
+                upstream.return_value={"items":[item]*items,"total":total,"next":link}
+                r=self.client.get(path,base_url=self.url,headers=self.headers)
+                self.assertEqual(r.status_code,200)
+                self.assertEqual(r.json["nextOffset"],expected)
+            upstream.return_value={"items":[item]*10,"next":None}
+            self.assertEqual(self.client.get(path+"&offset=10",base_url=self.url,headers=self.headers).json["nextOffset"],20)
+            self.assertIsNone(self.client.get(path+"&offset=10000",base_url=self.url,headers=self.headers).json["nextOffset"])
+            self.assertIsNone(self.client.get("/api/spotify/library?kind=album",base_url=self.url,headers=self.headers).json["nextOffset"])
+
     def test_collection_play_explicit_device(self):
         s.token={"access_token":"synthetic"}
         path="/api/spotify/command";uri="spotify:album:"+"A"*22
