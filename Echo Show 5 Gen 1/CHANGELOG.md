@@ -1,5 +1,14 @@
 # Echo Show 5 Gen 1 changelog
 
+## 2026-12-01 — Current deployment checkpoint and Spotify browser polish
+
+- Repository audit: all 11 Markdown files on `echo-show/prototype` inspected; top-level pre-arrival handoff/changelog/roadmap were behind the implementation, now explicitly historical. Active code baseline `c5a90d4`; original main/CAD and application code unchanged by this documentation update.
+- Recorded already-operational Pi/Echo deployment, public Calendar, native controls, optional deferred PC mode and live dashboard. Earlier evidence retained in prototype/Android notes.
+- Spotify capability expansion: all eight probes HTTP 200 after user consent. Browser Home/Search/Library/details, collection playback and playlist management present; recent commit range `c345573` through `791ac7f`. Last actual user test: 154/154 Python passed at 18:06; Node unavailable.
+- Latest UI and queue commits `f494d6f`, `0ea7bad`, `c5a90d4`: compact browser, conditional pins, gesture/text navigation, custom search keyboard, context-preserving verified queue skips and overlay cancellation/empty-screen mini-player reveal. Tests authored; expected 156 Python, not yet confirmed. Stage 8 performance test paused by user.
+- Next: pull existing Pi branch, full Python suite, restart dashboard and gateway only on pass, reload and physically verify latest queue/browser/keyboard behavior. No new implementation, firmware changes, credential changes or APK rebuild in this checkpoint.
+
+
 ## 2026-11-26 — Final display choices accepted; design baseline complete
 
 - User selected Graphite/Black only, rail styles/transparency, 10s default hide, selectable animations, manual brightness, manual/configurable auto night mode, always-on display, top-edge swipe-down quick settings with per-app controls, and Home on startup.

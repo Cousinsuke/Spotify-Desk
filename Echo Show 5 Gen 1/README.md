@@ -1,6 +1,8 @@
 # Echo Show 5 Gen 1 — Spotify Desk
 
-**Last updated: 2026-11-26. Status: ordered by user; awaiting delivery. Pre-arrival software and Pi preparation; no Echo Show installation or Pi deployment confirmed.**
+**Last updated: 2026-12-01. Status: Echo Show Android display and Pi services operational; latest Spotify browser/queue changes await deployment and physical verification.**
+
+Active branch: `echo-show/prototype`. [Current handoff](CHATGPT-HANDOFF.md) and [prototype notes](prototype/README.md) supersede older pre-arrival statements below. Last confirmed Python run: 154/154; expected latest 156, not yet verified. Main remains the historical baseline.
 
 This is a separate hardware/deployment path within Spotify-Desk, not a replacement for the existing Windows/Omarchy software or ESP32/Waveshare CAD work. The aim is a small, black, touchscreen desk dashboard with no separate physical media buttons required. Reuse the current software rather than rebuilding it unnecessarily.
 

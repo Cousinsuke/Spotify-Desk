@@ -1,5 +1,7 @@
 # Pre-arrival preparation
 
+**2026-12-01 status:** Pre-arrival phase is complete. Pi and Echo are deployed; no new preflight, wipe or firmware work is requested. The original plan below is retained for history. See [current handoff](CHATGPT-HANDOFF.md).
+
 2026-11-26: User has ordered the Echo Show 5. Device delivery pending. These tasks can proceed without the device; no Pi deployment or new application code has been implemented yet.
 
 ## 1. Omarchy workstation

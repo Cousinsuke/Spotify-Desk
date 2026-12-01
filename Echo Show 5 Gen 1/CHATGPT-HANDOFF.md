@@ -1,6 +1,38 @@
 # New conversation handoff
 
-**Last updated: 2026-11-26**
+## Current checkpoint — 2026-12-01, 18:45 UK time
+
+**Active branch: `echo-show/prototype` (application baseline `c5a90d4`).** The main branch remains the earlier design/mechanical baseline; do not switch to main for Echo deployment. This checkpoint supersedes pre-arrival and design-only status statements below. The historical notes are retained for provenance.
+
+- Echo Show Gen 1 has been received, unlocked and boots Android 11; the paired Spotify Desk Android HOME launcher and official Spotify app are operational. Previously reported physical checks include speaker playback, Connect transfers, physical volume overlay, brightness/night mode, reboot/reconnection and System Information. Do not repeat firmware installation, pairing, or credential setup.
+- Raspberry Pi 4 (8 GB), existing Debian installation, hosts the isolated loopback dashboard (8765), paired HTTPS device gateway (8443) and gateway health timer via user systemd. Autostart/recovery was previously verified. Preserve existing storage, private configuration, TLS and device session; no reimage or new secrets. Existing desktop/CAD baseline is separate.
+- Home, Spotify, weather, supplementary Gluroo display, public Calendar (UK holidays/observances and F1, not private iCloud) and System Information are implemented. Optional PC agent controls were physically checked on Omarchy but further PC work is deferred in favour of Wi-Fi/Connect. Keep official Spotify Android as the Echo speaker engine.
+- Spotify browser: capability and explicit OAuth expansion passed; all eight capability probes returned HTTP 200 after consent. Player, Queue, browser Home, recent/favourites, search, Library and detail/collection playback, playlist management/multi-playlist save and local pins are implemented in the branch. Playlist write safety/reconciliation and permission limits remain in place. Do not infer individual physical acceptance from implementation alone.
+- **Last actual user-reported automated run (2026-12-01 18:06): 154/154 Python tests passed. Node was unavailable, so Node suites were not run.** This predates the latest queue/backend changes. Expected new Python count is 156, not a verified result. Stage 8 performance testing is paused at user's request until visual polish is accepted.
+- Latest implementation commits: `f494d6f` (compact non-scrolling Spotify navigation, text-only Player/Spotify toggle, left-edge page swipe, conditional Pinned, hide browser mode control, remove visible mini-player reveal and custom on-screen search keyboard); `0ea7bad` (clickable queue using bounded, verified sequential skips instead of replacing playback context; exact device/current/next URI checks, invalid/ambiguous prefixes rejected); `c5a90d4` (cancel queue jump when opening overlays/selects and reveal mini-player by tapping empty screen outside page). Current deployment and physical acceptance of these three commits are unconfirmed.
+
+### Next action — test the existing fixes, do not reimplement
+
+On the Raspberry Pi, fast-forward the existing prototype checkout, run the full Python suite, and restart **both** dashboard and HTTPS gateway only if tests pass. No APK rebuild, re-pairing, OAuth consent, .env edits or firmware changes needed for this increment.
+
+```bash
+cd ~/Projects/Spotify-Desk-Echo-Prototype
+git status -sb
+git pull --ff-only origin echo-show/prototype
+git log -1 --oneline
+./.venv/bin/python -m unittest discover -s "Echo Show 5 Gen 1/prototype" -p 'test_*.py'
+# Only after a clean test run:
+systemctl --user restart spotify-desk.service spotify-desk-device.service
+systemctl --user is-active spotify-desk.service spotify-desk-device.service
+```
+
+Expected 156 Python tests; record actual count/output and do not restart on failure. The new documentation commit may be HEAD; application baseline remains c5a90d4. Reload the Echo display. Test queue first/third item and context/order preservation, ambiguous/changed queue cancellation and opening overlays during a jump; do not retry unconfirmed skips automatically. Test mini-player visible/hidden layout, no unnecessary left navigation scroll, text-only toggle and left-edge swipe in both views, bottom swipe and empty-screen tap reveal, hidden Wi-Fi mode control in browser (Player retains mode), conditional pinned section, search keyboard editing/symbols/submit/hide, and playback/device selection regression. Record pass/fail and screenshots only privately with identifiers/readings redacted. Node/browser tests and extended soak remain pending; no performance claims. If any test fails, fix that specific regression and update this handoff, changelog and relevant implementation notes before proceeding.
+
+---
+
+## Historical design handoff (2026-11-26; superseded by current checkpoint)
+
+**Historical handoff last updated: 2026-11-26**
 
 Repository: https://github.com/Cousinsuke/Spotify-Desk  
 Folder: Echo Show 5 Gen 1  

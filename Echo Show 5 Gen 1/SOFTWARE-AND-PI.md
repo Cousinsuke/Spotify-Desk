@@ -1,5 +1,7 @@
 # Software and Raspberry Pi deployment design
 
+**2026-12-01 status:** The Pi dashboard and dedicated authenticated HTTPS gateway, health timer and Android display are implemented and operational. Public Calendar supersedes the proposed private iCloud direction; preferences currently use local non-sensitive storage. The earlier architecture proposal below is retained for context; consult [current handoff](CHATGPT-HANDOFF.md) and [prototype notes](prototype/README.md) for actual deployment/evidence.
+
 Last updated 2026-11-26. Design proposal, not implemented on a Pi or Echo Show.
 
 ## Requirements

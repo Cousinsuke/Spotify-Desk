@@ -1,5 +1,20 @@
 # Validation checklist and roadmap
 
+## Current validation checkpoint — 2026-12-01
+
+The checklist below records the original design gates, not today's deployment status. Current evidence and next action are in [CHATGPT-HANDOFF.md](CHATGPT-HANDOFF.md) and [prototype/README.md](prototype/README.md). Do not restart from pre-arrival.
+
+- [x] Pi preflight, existing OS reuse, dashboard and paired HTTPS gateway deployed; user services and health timer previously confirmed working.
+- [x] Echo Show unlocked/Android 11 installed, paired HOME launcher operational; local speaker/Connect playback and prior physical controls tested.
+- [x] Spotify capability checks all eight HTTP 200 following explicit consent.
+- [x] User reported 154/154 Python tests passed on 2026-12-01 at 18:06, before latest three commits.
+- [ ] Latest full Python suite (expected 156; not yet executed), verify both services active after restart.
+- [ ] Echo physical queue selection/context preservation/cancellation, compact browser navigation, gestures, mini-player reveal, conditional pins, hidden browser mode button and custom keyboard; see handoff checklist.
+- [ ] Node source suites (Node unavailable on previous host); actual browser/device regression.
+- [ ] Stage 8 extended performance/soak, paused at user request until UI polish accepted.
+
+
+
 Updated 2026-11-26. Order confirmed by user; device and Pi checks pending until actual evidence is recorded.
 
 ## Gate A — acquisition and read-only checks

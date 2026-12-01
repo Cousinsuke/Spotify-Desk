@@ -1,5 +1,7 @@
 # Hardware, purchasing and firmware research
 
+**2026-12-01 status:** The actual Gen 1 unit has already been received, unlocked and boots Android 11. The research below is retained as historical pre-install evidence, not a current instruction to flash or check compatibility again. See [current handoff](CHATGPT-HANDOFF.md).
+
 Last reviewed 2026-11-26. Evidence is model-specific; recheck the upstream guide and release at installation time.
 
 ## Target hardware

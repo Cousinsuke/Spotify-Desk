@@ -1,5 +1,7 @@
 # Installation, USB troubleshooting and recovery gates
 
+**2026-12-01 status:** Installation and USB setup are completed; the paired Android HOME launcher is operational. The original gated instructions below are historical reference only. Do not rerun unlock/flash or reset the device. See [current handoff](CHATGPT-HANDOFF.md).
+
 Last updated 2026-11-26. **No actual Echo Show commands have been run on a device in this project.**
 
 ## 1. Before any modification

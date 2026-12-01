@@ -1,5 +1,7 @@
 # Echo Show 5 — dashboard UI direction
 
+**2026-12-01 status:** These are historical accepted design requirements, not an unimplemented feature list. See [prototype notes](prototype/README.md) and [current handoff](CHATGPT-HANDOFF.md) for implemented refinements, including the Spotify browser/queue, current UI testing and remaining validation.
+
 2026-11-26. User supplied rough visual reference in chat. **All seven main design stages accepted by user; prototype review, optional app scope and hardware-dependent features pending, no implementation or device validation.**
 
 ## Reference and user decisions
