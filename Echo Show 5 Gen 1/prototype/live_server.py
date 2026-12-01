@@ -394,6 +394,31 @@ def spotify_capability():
     return jsonify(feature=name,status=200,available=isinstance(result,list),
                    items=len(result) if isinstance(result,list) else None)
 
+def queue_track(item):
+    if not isinstance(item,dict) or item.get("type") not in ("track","episode"):
+        return None
+    name=item.get("name")
+    if not isinstance(name,str) or not name.strip(): return None
+    artists=item.get("artists")
+    artist=", ".join(a["name"][:160] for a in artists[:10] if isinstance(a,dict) and isinstance(a.get("name"),str)) if isinstance(artists,list) else ""
+    if not artist and isinstance(item.get("show"),dict):
+        artist=item["show"].get("name","")
+    try: art=safe_art(item)
+    except (TypeError,ValueError,AttributeError,KeyError): art=""
+    return {"title":name[:240],"artist":artist[:240] if isinstance(artist,str) else "","art":art[:1024]}
+
+@app.get("/api/spotify/queue")
+def spotify_queue():
+    if request.remote_addr != HOST or request.args:
+        raise ApiError(403,"Local queue request required.")
+    if not token: raise ApiError(401,"Spotify not connected.")
+    result=spotify("GET","/me/player/queue")
+    if result is None: return jsonify(current=None,queue=[])
+    if not isinstance(result,dict) or not isinstance(result.get("queue"),list):
+        raise ApiError(502,"Spotify returned an invalid queue.")
+    rows=[row for row in (queue_track(item) for item in result["queue"][:30]) if row]
+    return jsonify(current=queue_track(result.get("currently_playing")),queue=rows)
+
 @app.get("/api/spotify/state")
 def state():
     global last_snapshot,last_seen,resume_blocked,spotify_health

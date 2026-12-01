@@ -117,7 +117,7 @@ class LiveGatewayTests(GatewayTests):
         self.assertEqual(self.calls,[])
     def test_live_allowlist(self):
         self.pair()
-        expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/pc/state",
+        expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/pc/state",
                   "/api/weather","/api/glucose","/api/calendar","/api/system"}
         self.assertEqual(g.LIVE_GET,expected)
         for path in expected:
@@ -133,6 +133,17 @@ class LiveGatewayTests(GatewayTests):
         h={"X-Desk-Preview":"1","Origin":self.base}
         self.assertEqual(self.req(path,headers=h).status_code,200)
         self.assertEqual(self.req(path+"?url=https://example.com",headers=h).status_code,400)
+        self.assertEqual(self.req(path,"POST",headers=h,json={}).status_code,405)
+        g.revoke(self.path)
+        self.assertEqual(self.req(path,headers=h).status_code,401)
+        self.assertEqual(self.calls,[("GET",path,{},None)])
+
+    def test_queue_read_only(self):
+        self.pair()
+        path="/api/spotify/queue"
+        h={"X-Desk-Preview":"1","Origin":self.base}
+        self.assertEqual(self.req(path,headers=h).status_code,200)
+        self.assertEqual(self.req(path+"?device=other",headers=h).status_code,400)
         self.assertEqual(self.req(path,"POST",headers=h,json={}).status_code,405)
         g.revoke(self.path)
         self.assertEqual(self.req(path,headers=h).status_code,401)

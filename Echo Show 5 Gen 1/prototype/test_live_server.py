@@ -53,6 +53,35 @@ class LocalTests(unittest.TestCase):
                 upstream.side_effect=s.ApiError(code,"private error")
                 self.assertEqual(self.client.get(path+"recent",base_url=self.url,headers=self.headers).json,{"feature":"recent","status":code,"available":False})
 
+    def test_queue_boundary_and_minimal_payload(self):
+        path="/api/spotify/queue"
+        with patch.object(s,"spotify") as upstream:
+            self.assertEqual(self.client.get(path,base_url=self.url).status_code,403)
+            self.assertEqual(self.client.get(path+"?device=other",base_url=self.url,headers=self.headers).status_code,403)
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers,environ_overrides={"REMOTE_ADDR":"192.168.1.5"}).status_code,403)
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).status_code,401)
+            self.assertEqual(self.client.post(path,base_url=self.url,headers=self.headers,json={}).status_code,405)
+            upstream.assert_not_called()
+            s.token={"access_token":"synthetic"}
+            item={"type":"track","name":"Synthetic","artists":[{"name":"Artist"}],"uri":"secret-id","album":{"images":[{"url":"https://i.scdn.co/image/test","width":320}]}}
+            upstream.return_value={"currently_playing":item,"queue":[item]*31}
+            data=self.client.get(path,base_url=self.url,headers=self.headers).json
+            self.assertEqual(data["current"],{"title":"Synthetic","artist":"Artist","art":"https://i.scdn.co/image/test"})
+            self.assertEqual(len(data["queue"]),30)
+            upstream.assert_called_once_with("GET","/me/player/queue")
+
+    def test_queue_empty_invalid_and_upstream_errors(self):
+        path="/api/spotify/queue"
+        s.token={"access_token":"synthetic"}
+        with patch.object(s,"spotify",return_value=None) as upstream:
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).json,{"current":None,"queue":[]})
+            upstream.return_value={"queue":[None,{"type":"track","name":""},{"type":"episode","name":"Episode","show":{"name":"Show"}}]}
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).json["queue"],[{"title":"Episode","artist":"Show","art":""}])
+            upstream.return_value={"unexpected":True}
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).status_code,502)
+            upstream.side_effect=s.ApiError(429,"Rate limited")
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).status_code,429)
+
     def test_requires_header(self):
         self.assertEqual(self.client.get("/api/spotify/state",base_url=self.url).status_code,403)
     def test_lyrics_current_track_boundary(self):
