@@ -28,7 +28,7 @@ The existing Gluroo reader and dashboard are already in the repository; a prior 
 
 ## Next step
 
-**Current priority (2026-12-01):** Stage 6 Library 18/19 passed; artist releases HTTP 400 corrected at 427ba48 (artist API limit 10, coordinated pagination). 21 isolated JS Library checks passed; Pi update, expected 149 Python tests, restart services and focused artist release retest. Stage 7 follows acceptance. Main is authoritative documentation.
+**Current priority (2026-12-01):** Stage 6 original 19/19 checks resolved; artist HTTP 400 fixed and album navigation passed at 427ba48. Additional artist-specific pagination remains unconfirmed (2/3 focused retest). Check artist with more than ten releases before Stage 7. Expected 149 Python tests and full browser suite remain unverified. Main is authoritative documentation.
 
 Historical initial plan (superseded where newer checkpoints record completion):
 
@@ -839,3 +839,7 @@ User reported 18/19 physical checks passed at Stage 6 (62269e4): Liked Songs, sa
 ### Stage 6 artist releases HTTP 400 correction (2026-12-01)
 
 User reported HTTP 400 opening artist releases, sole outstanding Stage 6 check (18/19 previously passed). Inspected prototype 62269e4: /artists/{id}/albums used generic limit=20, but official Spotify reference https://developer.spotify.com/documentation/web-api/reference/get-an-artists-albums specifies max 10; matching documented Spotipy issue https://github.com/spotipy-dev/spotipy/issues/1236 reports HTTP 400 Invalid limit for limit=20. Corrected prototype [427ba48](https://github.com/Cousinsuke/Spotify-Desk/commit/427ba4868b386f83871ed13ec6dd034e3c84e673): artist detail pages use limit 10, offsets advance by 10 and are validated consistently in backend/gateway/frontend; other categories remain 20 and followed artists cursor unchanged. Next offset remains bounded to 10000; no scope/credential or APK changes. Added two Python tests for artist endpoint, response bound, first/next page and rejection of invalid offsets; expected total 149 if prior 147 baseline correct. JS syntax and 21 isolated Library checks passed (including five new pagination assertions); Python tests and real provider verification pending on Pi. Pull prototype, run venv regression tests, restart backend and gateway on success, refresh dashboard. Re-test only artist detail releases, Next/Previous, and open an album. If successful accept Stage 6 and advance Stage 7. No new private data or credentials committed. Root cause strongly supported by code/docs; actual upstream error body not inspected.
+
+### Stage 6 artist release correction — partial retest (2026-12-01)
+
+User reported 2/3 focused physical retests passed at 427ba48: artist releases display without HTTP 400 and selecting an artist album displays tracks. The original outstanding Stage 6 artist-release feature now works, resolving the original 19 checks; additional artist-specific Next/Previous pagination remains explicitly unconfirmed, not established failed. Test an artist with more than ten available releases, scroll to bottom, use Next then Previous. Clarify whether buttons are absent or malfunction before any additional code change. Expected 149-test Python result remains unconfirmed. No application code changed in this checkpoint.
