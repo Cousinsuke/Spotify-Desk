@@ -1141,11 +1141,7 @@ function catalogueScaffold(body,view){
   const actions=document.createElement('div');actions.id='spotifyCatalogueActions';
   const rows=document.createElement('div');rows.id='spotifyCatalogueRows';rows.className='spotify-catalogue-list';
   const paging=document.createElement('div');paging.id='spotifyCataloguePaging';paging.className='spotify-catalogue-paging';
-  root.append(actions);
-  if(view.row?.kind==='artist'){
-    const top=document.createElement('div');top.id='spotifyCatalogueTopPaging';top.className='spotify-catalogue-paging';root.append(top);
-  }
-  root.append(rows,paging);body.append(device,choose,status,root);
+  root.append(actions,rows,paging);body.append(device,choose,status,root);
   view.root=root;syncSpotifySearchControls();
 }
 function catalogueCurrent(view,epoch){
@@ -1159,7 +1155,7 @@ function catalogueNext(data,pageSize=20){
 async function loadSpotifyCatalogue(view){
   abortSpotifyCatalogue();const epoch=spotifyCatalogueEpoch,controller=new AbortController();spotifyCatalogueAbort=controller;
   const status=$('spotifySearchStatus'),rows=$('spotifyCatalogueRows'),actions=$('spotifyCatalogueActions'),paging=$('spotifyCataloguePaging');
-  rows.replaceChildren();actions.replaceChildren();paging.replaceChildren();$('spotifyCatalogueTopPaging')?.replaceChildren();view.rows=[];
+  rows.replaceChildren();actions.replaceChildren();paging.replaceChildren();view.rows=[];
   $('spotifySearchChoose').hidden=true;$('spotifySearchChoose').onclick=null;
   if(!liveEnabled){status.textContent='Connect Spotify to browse your library.';return}
   status.textContent='Loading…';
@@ -1179,11 +1175,9 @@ async function loadSpotifyCatalogue(view){
     else if(!view.rows.length)spotifyHomeMessage(rows,view.row?.kind==='artist'&&view.index>0?'No further releases available. Use Previous to return.':'No available items on this page.');
     status.textContent=view.row?.kind==='artist'?'Releases · '+view.rows.length+' on this page · open an album to view its songs.':view.kind==='liked'&&!view.row?'Liked Songs · Play page and Shuffle page use these tracks only.':'';
     const next=catalogueNext(data,view.row?.kind==='artist'?10:20);
-    for(const controls of [paging,$('spotifyCatalogueTopPaging')].filter(Boolean)){
-      if(view.index>0)controls.append(catalogueButton('‹ Previous',()=>{view.index--;loadSpotifyCatalogue(view)}));
-      const pageLabel=document.createElement('span');pageLabel.textContent='Page '+(view.index+1);controls.append(pageLabel);
-      if(next&&JSON.stringify(next)!==JSON.stringify(view.pages[view.index]))controls.append(catalogueButton('Next ›',()=>{view.pages=view.pages.slice(0,view.index+1);view.pages.push(next);view.index++;loadSpotifyCatalogue(view)}));
-    }
+    if(view.index>0)paging.append(catalogueButton('‹ Previous',()=>{view.index--;loadSpotifyCatalogue(view)}));
+    const pageLabel=document.createElement('span');pageLabel.textContent='Page '+(view.index+1);paging.append(pageLabel);
+    if(next&&JSON.stringify(next)!==JSON.stringify(view.pages[view.index]))paging.append(catalogueButton('Next ›',()=>{view.pages=view.pages.slice(0,view.index+1);view.pages.push(next);view.index++;loadSpotifyCatalogue(view)}));
     syncSpotifySearchControls();
     $('spotifyBrowserContent').scrollTop=0;
   }catch(e){

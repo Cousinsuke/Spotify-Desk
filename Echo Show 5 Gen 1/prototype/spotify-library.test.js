@@ -6,5 +6,7 @@ for(const [data,expected] of [[{nextOffset:20},{offset:'20'}],[{nextOffset:10000
 for(const part of ["if(id==='library')openSpotifyLibrary(body)","card.addEventListener('click',()=>openSpotifyDetail(row))","spotifyCatalogueStack.push","body.replaceChildren(parent.fragment)","selected?'play_collection_selected':'play_collection'","view.rows=data.items.slice(0,20)","if(!catalogueCurrent(view,epoch))return","data.restricted===true","abortSpotifyCatalogue();spotifyCatalogueView=null"])assert.ok(js.includes(part),part);
 for(const [data,size,expected] of [[{nextOffset:10},10,{offset:'10'}],[{nextOffset:30},10,{offset:'30'}],[{nextOffset:10},20,null],[{nextOffset:5},10,null]])assert.deepEqual(next(data,size),expected);
 assert.ok(js.includes("catalogueNext(data,view.row?.kind==='artist'?10:20)"));
-for(const part of ["top.id='spotifyCatalogueTopPaging'","for(const controls of [paging,$('spotifyCatalogueTopPaging')].filter(Boolean))","No further releases available. Use Previous to return."])assert.ok(js.includes(part),part);
+assert.ok(!js.includes('spotifyCatalogueTopPaging'),'only bottom pagination');
+assert.ok(js.includes("paging.append(catalogueButton('Next ›'"));
+assert.ok(js.includes("No further releases available. Use Previous to return."));
 console.log('Spotify Library: 24 checks passed');
