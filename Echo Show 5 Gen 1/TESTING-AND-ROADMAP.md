@@ -1,5 +1,10 @@
 # Validation checklist and roadmap
 
+## Lyrics footer follow-up — 2026-12-01
+
+- [ ] Confirm the source label is absent and manual/automatic synced and plain lyrics still display correctly on Echo. Isolated regression checks passed.
+
+
 ## Mini-player colour follow-up — 2026-12-01
 
 - [x] User accepted the centred controls and top-edge progress feature.

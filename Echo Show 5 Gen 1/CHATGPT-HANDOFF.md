@@ -1,5 +1,9 @@
 # New conversation handoff
 
+## Latest checkpoint — clean lyrics footer (2026-12-01)
+
+User requested removing the bottom-right Lyrics · LRCLIB tag. Removed the UI element, all JS writes and unused CSS, retaining artwork/title/artist and the existing provider and Auto Lyrics behavior. JS syntax and 54 isolated lyrics/Auto Lyrics assertions passed; full Node/browser/physical confirmation pending. Pull prototype branch and refresh Echo display, no service restart or APK. Previous mini-player white-fill and Auto Lyrics physical confirmation not explicitly supplied.
+
 ## Latest checkpoint — white mini-player progress (2026-12-01)
 
 User accepted the preceding mini-player layout and progress feature and requested a white fill instead of green. CSS fill is now #ffffff; no other application behavior changed. 37 isolated assertions passed; physical colour confirmation and full Node suite pending. Next: fast-forward the Pi prototype branch and refresh the Echo dashboard. No backend restart or APK required. Auto Lyrics physical testing remains unconfirmed unless separately reported.

@@ -1,5 +1,9 @@
 # Echo Show 5 Gen 1 changelog
 
+## 2026-12-01 — Clean lyrics footer
+
+User requested removing the bottom-right “Lyrics · LRCLIB” label. Removed the source label element, all three associated UI text writes and unused footer-label CSS. Artwork, track title and artist remain; full footer width is available for metadata. LRCLIB remains the lyrics provider; synced/plain rendering, lookup, Auto Lyrics, caching and attribution in project documentation remain unchanged. JS syntax and 54 isolated lyrics/Auto Lyrics assertions passed, including new label-removal guards. Full Node suite and physical display confirmation remain pending. Static frontend change only: pull and refresh; no backend restart or APK.
+
 ## 2026-12-01 — White mini-player progress indicator
 
 User accepted the centred mini-player controls and top-edge progress indicator, and requested white instead of green. Changed only the progress fill colour to pure white (#ffffff); existing 3px height, track background, placement, progress timing, visibility and controls are unchanged. 37 isolated mini-player assertions passed in JS runtime, including a new white-fill source guard; full Node/browser run and physical confirmation of the new colour pending. CSS-only application change: fast-forward and refresh, no service restart or APK update.

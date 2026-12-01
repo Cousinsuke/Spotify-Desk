@@ -24,3 +24,9 @@ assert.ok(css.includes('.lyrics-footer>.album{flex:none;'));
 assert.ok(!css.includes('.spotify-layout[data-lyrics=true]>.album{position:absolute'));
 assert.ok(css.includes('.lyrics-track{display:flex;flex:1;'));
 console.log('Lyrics artwork placement and footer layout guards passed');
+
+// No on-screen provider label or stale references after the footer cleanup.
+assert.ok(!source.includes('lyricsSource'));
+assert.ok(!css.includes('.lyrics-footer small{'));
+assert.ok(source.includes('<div class="lyrics-track"><strong id="lyricsTitle"></strong><span id="lyricsArtist"></span></div></footer>'));
+console.log('Lyrics footer label removal guards passed');

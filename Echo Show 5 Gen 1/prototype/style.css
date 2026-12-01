@@ -556,7 +556,6 @@ html[data-device-gateway="1"] #demo{display:none}
 .lyrics-track{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
 .lyrics-track strong,.lyrics-track span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lyrics-track strong{font-size:20px;line-height:1.15}.lyrics-track span{font-size:14px;opacity:.82}
-.lyrics-footer small{font-size:10px;opacity:.7;white-space:nowrap;flex:none}
 @media(max-width:840px){.lyrics-line{font-size:clamp(20px,3.7vw,30px);margin-bottom:14px}.spotify-header-actions{gap:5px}.spotify-header-actions #lyricsToggle{padding:6px 9px}.lyrics-track strong{font-size:18px}.lyrics-footer{gap:8px}}
 
 /* Queue is a second grid column, never an overlay. Player and lyrics retain their original layout when closed. */
