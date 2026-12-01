@@ -117,10 +117,10 @@ class LiveGatewayTests(GatewayTests):
         self.assertEqual(self.calls,[])
     def test_live_allowlist(self):
         self.pair()
-        expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/pc/state",
+        expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/spotify/playlist-membership","/api/pc/state",
                   "/api/weather","/api/glucose","/api/calendar","/api/system"}
         self.assertEqual(g.LIVE_GET,expected)
-        queries={"/api/spotify/search":{"q":"synthetic"},"/api/spotify/library":{"kind":"liked"},"/api/spotify/detail":{"kind":"album","id":"A"*22},"/api/spotify/playlist-info":{"id":"A"*22}}
+        queries={"/api/spotify/search":{"q":"synthetic"},"/api/spotify/library":{"kind":"liked"},"/api/spotify/detail":{"kind":"album","id":"A"*22},"/api/spotify/playlist-info":{"id":"A"*22},"/api/spotify/playlist-membership":{"id":"A"*22,"uri":"spotify:track:"+"B"*22,"offset":"0"}}
         for path in expected:
             self.assertEqual(self.req(path).status_code,403)
             query=queries.get(path,{})

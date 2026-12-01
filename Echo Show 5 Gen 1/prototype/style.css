@@ -715,3 +715,8 @@ html[data-device-gateway="1"] #demo{display:none}
 .spotify-playlist-confirm p{font-size:12px;margin:0 0 6px}
 #screen[data-playlist-editing=true]{position:fixed;top:0;left:50%;transform:translateX(-50%);height:min(480px,var(--playlist-visible-height,100vh));max-height:none;aspect-ratio:auto;width:min(960px,100vw)}
 #screen[data-playlist-editing=true] #devices[data-playlist-panel=true]{top:2px;transform:translateX(-50%);max-height:calc(100% - 4px);width:min(700px,96%);padding:6px 10px}
+
+.spotify-picker-choice,.spotify-picker-done{min-height:38px;padding:8px 12px;text-align:left}
+.spotify-picker-choice[aria-pressed=true],.spotify-playlist-track button[aria-pressed=true]{color:#1ed760;border-color:#1ed760}
+.spotify-picker-done{background:#1ed760;color:#07190d;text-align:center;border-color:#1ed760}
+.spotify-picker-track{font-size:15px;font-weight:600;margin:0}

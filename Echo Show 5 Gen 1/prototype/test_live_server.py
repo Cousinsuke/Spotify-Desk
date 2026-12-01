@@ -131,6 +131,22 @@ class LocalTests(unittest.TestCase):
             upstream.side_effect=s.ApiError(403,"Denied")
             self.assertEqual(self.client.post(path,base_url=self.url,headers=self.headers,json=cases[0][0]).status_code,403)
 
+    def test_playlist_membership_paging(self):
+        s.token={"access_token":"synthetic"}
+        ident="A"*22;uri="spotify:track:"+"B"*22
+        path="/api/spotify/playlist-membership?id="+ident+"&uri="+uri
+        with patch.object(s,"spotify") as upstream:
+            upstream.return_value={"items":[{"item":{"uri":"spotify:track:"+"C"*22}}]*20,"next":None}
+            first=self.client.get(path,base_url=self.url,headers=self.headers)
+            self.assertEqual(first.json,{"found":False,"nextOffset":20,"complete":False})
+            upstream.return_value={"items":[{"item":{"uri":uri}}]}
+            second=self.client.get(path+"&offset=20",base_url=self.url,headers=self.headers)
+            self.assertEqual(second.json,{"found":True,"nextOffset":None,"complete":True})
+            upstream.return_value={"items":[]}
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).json,{"found":False,"nextOffset":None,"complete":True})
+            self.assertEqual(self.client.get(path+"&offset=1",base_url=self.url,headers=self.headers).status_code,400)
+            self.assertEqual(upstream.call_count,3)
+
     def test_playlist_info_and_liked(self):
         s.token={"access_token":"synthetic"}
         ident="A"*22;uri="spotify:track:"+"B"*22

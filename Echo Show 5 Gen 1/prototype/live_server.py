@@ -642,6 +642,32 @@ def playlist_info_query(args):
         raise ValueError("Invalid playlist ID")
     return {"id":ident}
 
+def playlist_membership_query(args):
+    ident=args.get("id","");uri=args.get("uri","");offset=args.get("offset","0")
+    if set(args)-{"id","uri","offset"} or any(len(args.getlist(k))!=1 for k in args) or not re.fullmatch(r"[A-Za-z0-9]{22}",ident) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",uri) or not re.fullmatch(r"[0-9]{1,5}",offset) or int(offset)>10000 or int(offset)%20:
+        raise ValueError("Invalid membership query")
+    return {"id":ident,"uri":uri,"offset":str(int(offset))}
+
+@app.get("/api/spotify/playlist-membership")
+def playlist_membership():
+    if request.remote_addr!=HOST:raise ApiError(403,"Local playlist request required.")
+    try:q=playlist_membership_query(request.args)
+    except ValueError:raise ApiError(400,"Invalid membership query.")
+    offset=int(q["offset"])
+    data=spotify("GET","/playlists/"+q["id"]+"/items",{"limit":20,"offset":offset})
+    if not isinstance(data,dict) or not isinstance(data.get("items"),list):
+        raise ApiError(502,"Invalid playlist response.")
+    rows=data["items"][:20]
+    for row in rows:
+        item=(row.get("item") or row.get("track")) if isinstance(row,dict) else None
+        if isinstance(item,dict) and item.get("uri")==q["uri"]:
+            return jsonify(found=True,nextOffset=None,complete=True)
+    total=data.get("total")
+    more=bool(data.get("next")) or len(rows)==20 or (type(total) is int and total>offset+len(rows))
+    if more:
+        return jsonify(found=False,nextOffset=offset+20 if rows and offset+20<=10000 else None,complete=False)
+    return jsonify(found=False,nextOffset=None,complete=True)
+
 @app.get("/api/spotify/playlist-info")
 def playlist_info():
     if request.remote_addr!=HOST:raise ApiError(403,"Local playlist request required.")

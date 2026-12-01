@@ -131,7 +131,7 @@ def config(state):
     return validate_network(data["bind"],data["network"])
 
 
-LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system"))
+LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/spotify/playlist-membership","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system"))
 LIVE_POST="/api/spotify/command"
 PC_POST="/api/pc/command"
 PLAYLIST_POST="/api/spotify/playlist-edit"
@@ -229,7 +229,14 @@ def playlist_info_query(args):
         raise ValueError("Invalid playlist ID")
     return {"id":ident}
 
+def playlist_membership_query(args):
+    ident=args.get("id","");uri=args.get("uri","");offset=args.get("offset","0")
+    if set(args)-{"id","uri","offset"} or any(len(args.getlist(k))!=1 for k in args) or not re.fullmatch(r"[A-Za-z0-9]{22}",ident) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",uri) or not re.fullmatch(r"[0-9]{1,5}",offset) or int(offset)>10000 or int(offset)%20:
+        raise ValueError("Invalid membership query")
+    return {"id":ident,"uri":uri,"offset":str(int(offset))}
+
 def query_for(path,args):
+    if path=="/api/spotify/playlist-membership":return playlist_membership_query(args)
     if path=="/api/spotify/playlist-info":return playlist_info_query(args)
     if path in ("/api/spotify/library","/api/spotify/detail"):return catalogue_query(path,args)
     if path=="/api/spotify/search":
