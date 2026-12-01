@@ -165,6 +165,15 @@ class LiveGatewayTests(GatewayTests):
         self.assertEqual(self.req(path,"POST",headers=h,json={"action":"play_track_selected","value":uri,"device":"d"}).status_code,200)
         self.assertEqual(self.calls,[("POST",path,{},{"action":"play_track_selected","value":uri,"device":"d"})])
 
+    def test_artist_release_paging(self):
+        self.pair()
+        h={"X-Desk-Preview":"1","Origin":self.base};ident="A"*22
+        path="/api/spotify/detail"
+        self.assertEqual(self.req(path+"?kind=artist&id="+ident+"&offset=10",headers=h).status_code,200)
+        self.assertEqual(self.calls[-1],("GET",path,{"kind":"artist","id":ident,"offset":"10"},None))
+        for query in ("?kind=artist&id="+ident+"&offset=5","?kind=album&id="+ident+"&offset=10","?kind=playlist&id="+ident+"&offset=10"):
+            self.assertEqual(self.req(path+query,headers=h).status_code,400)
+
     def test_catalogue_and_collection_boundary(self):
         self.pair()
         h={"X-Desk-Preview":"1","Origin":self.base}

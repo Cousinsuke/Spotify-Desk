@@ -1147,8 +1147,8 @@ function catalogueScaffold(body,view){
 function catalogueCurrent(view,epoch){
   return spotifyCatalogueView===view&&epoch===spotifyCatalogueEpoch&&spotifyBrowserOpen&&!document.hidden&&view.root===$('spotifySearchResults');
 }
-function catalogueNext(data){
-  if(Number.isInteger(data.nextOffset)&&data.nextOffset>0&&data.nextOffset<=10000&&data.nextOffset%20===0)return {offset:String(data.nextOffset)};
+function catalogueNext(data,pageSize=20){
+  if(Number.isInteger(data.nextOffset)&&data.nextOffset>0&&data.nextOffset<=10000&&data.nextOffset%pageSize===0)return {offset:String(data.nextOffset)};
   if(typeof data.nextAfter==='string'&&/^[A-Za-z0-9]{22}$/.test(data.nextAfter))return {after:data.nextAfter};
   return null;
 }
@@ -1174,7 +1174,7 @@ async function loadSpotifyCatalogue(view){
     if(data.restricted===true)spotifyHomeMessage(rows,'Spotify only allows track lists for playlists you own or collaborate on. You may still try Play or Shuffle.');
     else if(!view.rows.length)spotifyHomeMessage(rows,'No available items on this page.');
     status.textContent=view.row?.kind==='artist'?'Releases · open an album to view its songs.':view.kind==='liked'&&!view.row?'Liked Songs · Play page and Shuffle page use these tracks only.':'';
-    const next=catalogueNext(data);
+    const next=catalogueNext(data,view.row?.kind==='artist'?10:20);
     if(view.index>0)paging.append(catalogueButton('‹ Previous',()=>{view.index--;loadSpotifyCatalogue(view)}));
     const pageLabel=document.createElement('span');pageLabel.textContent='Page '+(view.index+1);paging.append(pageLabel);
     if(next&&JSON.stringify(next)!==JSON.stringify(view.pages[view.index]))paging.append(catalogueButton('Next ›',()=>{view.pages=view.pages.slice(0,view.index+1);view.pages.push(next);view.index++;loadSpotifyCatalogue(view)}));

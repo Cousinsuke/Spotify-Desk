@@ -110,6 +110,25 @@ class LocalTests(unittest.TestCase):
             self.assertTrue(self.client.get(path,base_url=self.url,headers=self.headers).json["restricted"])
             self.assertEqual(self.client.get("/api/spotify/library?kind=liked&url=x",base_url=self.url,headers=self.headers).status_code,400)
 
+    def test_artist_releases_endpoint_specific_limit(self):
+        s.token={"access_token":"synthetic"}
+        ident="A"*22;uri="spotify:album:"+"B"*22
+        item={"type":"album","name":"Release","uri":uri}
+        path="/api/spotify/detail?kind=artist&id="+ident
+        with patch.object(s,"spotify",return_value={"items":[item]*11,"next":"ignored"}) as upstream:
+            first=self.client.get(path,base_url=self.url,headers=self.headers)
+            self.assertEqual(first.status_code,200)
+            self.assertEqual(len(first.json["items"]),10)
+            self.assertEqual(first.json["items"][0]["uri"],uri)
+            self.assertEqual(first.json["nextOffset"],10)
+            upstream.assert_called_once_with("GET","/artists/"+ident+"/albums",{"limit":10,"offset":0})
+            upstream.reset_mock()
+            second=self.client.get(path+"&offset=10",base_url=self.url,headers=self.headers)
+            self.assertEqual(second.json["nextOffset"],20)
+            upstream.assert_called_once_with("GET","/artists/"+ident+"/albums",{"limit":10,"offset":10})
+            for invalid in (path+"&offset=5","/api/spotify/detail?kind=album&id="+ident+"&offset=10"):
+                self.assertEqual(self.client.get(invalid,base_url=self.url,headers=self.headers).status_code,400)
+
     def test_collection_play_explicit_device(self):
         s.token={"access_token":"synthetic"}
         path="/api/spotify/command";uri="spotify:album:"+"A"*22

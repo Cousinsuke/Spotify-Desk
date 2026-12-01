@@ -175,7 +175,8 @@ def catalogue_query(path,args):
         result["after"]=cursor
     if "offset" in args:
         offset=args["offset"]
-        if not re.fullmatch(r"[0-9]{1,5}",offset) or int(offset)>10000 or int(offset)%20:
+        page_size=10 if not library and kind=="artist" else 20
+        if not re.fullmatch(r"[0-9]{1,5}",offset) or int(offset)>10000 or int(offset)%page_size:
             raise ValueError("Invalid offset")
         result["offset"]=str(int(offset))
     return result

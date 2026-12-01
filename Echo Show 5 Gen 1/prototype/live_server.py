@@ -530,7 +530,8 @@ def catalogue_query(path,args):
         result["after"]=cursor
     if "offset" in args:
         offset=args["offset"]
-        if not re.fullmatch(r"[0-9]{1,5}",offset) or int(offset)>10000 or int(offset)%20:
+        page_size=10 if not library and kind=="artist" else 20
+        if not re.fullmatch(r"[0-9]{1,5}",offset) or int(offset)>10000 or int(offset)%page_size:
             raise ValueError("Invalid offset")
         result["offset"]=str(int(offset))
     return result
@@ -558,7 +559,8 @@ def spotify_catalogue():
     except ValueError:raise ApiError(400,"Invalid catalogue request.")
     if not token:raise ApiError(401,"Spotify not connected.")
     kind=query["kind"];ident=query.get("id");offset=int(query.get("offset",0))
-    params={"limit":20,"offset":offset}
+    page_size=10 if ident and kind=="artist" else 20
+    params={"limit":page_size,"offset":offset}
     wrap=None;result_kind=kind
     if ident:
         if kind=="artist":
@@ -584,7 +586,7 @@ def spotify_catalogue():
     if not isinstance(data,dict) or not isinstance(data.get("items"),list):
         raise ApiError(502,"Invalid catalogue response.")
     rows=[]
-    for raw in data["items"][:20]:
+    for raw in data["items"][:page_size]:
         if wrap and isinstance(raw,dict):
             item=raw.get(wrap)
             if wrap=="item" and item is None:item=raw.get("track")
@@ -595,7 +597,7 @@ def spotify_catalogue():
     if not ident and kind=="artist" and data.get("next") and isinstance(data.get("cursors"),dict):
         after=data["cursors"].get("after")
         if isinstance(after,str) and re.fullmatch(r"[A-Za-z0-9]{22}",after) and after!=query.get("after"):cursor=after
-    next_offset=offset+20 if data.get("next") and offset<10000 and (ident or kind!="artist") else None
+    next_offset=offset+page_size if data.get("next") and offset+page_size<=10000 and (ident or kind!="artist") else None
     return jsonify(items=rows,nextOffset=next_offset,nextAfter=cursor,restricted=False)
 
 @app.get("/api/spotify/state")
