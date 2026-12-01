@@ -1,5 +1,10 @@
 # Validation checklist and roadmap
 
+## Latest mini-player validation — 2026-12-01
+
+- [ ] Physical centre alignment and long-title fit, progress through play/pause/seek/skip, auto-hide/reveal and keyboard; JS syntax and isolated assertions passed.
+
+
 ## Latest validation — 2026-12-01
 
 - [x] User confirmed all 12 prior physical Spotify regression checks work.

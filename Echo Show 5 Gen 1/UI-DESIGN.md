@@ -1,5 +1,7 @@
 # Echo Show 5 — dashboard UI direction
 
+**2026-12-01 mini-player refinement:** Centre previous/play-pause/next independently of artwork/title width and add a thin top-edge read-only Spotify-green progress indicator. Existing auto-hide and reveal behavior retained. Physical review pending.
+
 **2026-12-01 refinement:** User requested opt-in Auto Lyrics in Spotify Settings. Automatically switch only after confirming usable current-track lyrics, retain manual Player override for the current song, and never interrupt browser/queue/other dashboard pages. Implementation and validation notes in [prototype README](prototype/README.md).
 
 **2026-12-01 status:** These are historical accepted design requirements, not an unimplemented feature list. See [prototype notes](prototype/README.md) and [current handoff](CHATGPT-HANDOFF.md) for implemented refinements, including the Spotify browser/queue, current UI testing and remaining validation.

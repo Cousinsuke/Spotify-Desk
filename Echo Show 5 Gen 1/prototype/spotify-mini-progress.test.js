@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'app.js'),'utf8');
+const css=fs.readFileSync(path.join(__dirname,'style.css'),'utf8');
+new Function(source);
+const fraction=new Function(source.slice(source.indexOf('function spotifyMiniFraction('),source.indexOf('function spotifyMiniVisible('))+'return spotifyMiniFraction')();
+for(const [a,p,d,w] of [[true,0,200,0],[true,50,200,.25],[true,100,200,.5],[true,200,200,1],[true,240,200,1],[true,-1,200,0],[true,50.2,200,.251],[false,10,200,null],[true,10,0,null],[true,10,-1,null],[true,10,NaN,null],[true,NaN,200,null],[true,Infinity,200,null],[true,10,undefined,null]])assert.equal(fraction(a,p,d),w);
+const visibleSource=source.slice(source.indexOf('function spotifyMiniVisible('),source.indexOf('function updateSpotifyMiniProgress('));
+const visible=(active,open,hidden,mini,editing)=>new Function('active','spotifyBrowserOpen','document','$','screen',visibleSource+'return spotifyMiniVisible()')(active,open,{hidden},()=>mini,{dataset:{searchEditing:editing}});
+assert.equal(visible('spotify',true,false,{hidden:false}),true);
+for(const args of [['home',true,false,{hidden:false}],['spotify',false,false,{hidden:false}],['spotify',true,true,{hidden:false}],['spotify',true,false,{hidden:true}],['spotify',true,false,null],['spotify',true,false,{hidden:false},'true']])assert.equal(visible(...args),false);
+for(const guard of ['grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)','.spotify-mini-controls{grid-column:2;justify-self:center','#spotifyMiniProgress{position:absolute;inset:0 0 auto;height:3px','transform-origin:left center','pointer-events:none'])assert.ok(css.includes(guard),guard);
+for(const guard of ['role="progressbar" aria-label="Track progress"','if(!spotifyMiniVisible())return','pcSelected?pcPosition():live.position()','fraction??0','if(bar.dataset.progress===signature)return','||spotifyMiniVisible()||',"if(active==='spotify'&&spotifyBrowserOpen){updateSpotifyMiniProgress();return}","dataset.miniHidden='true';syncLiveProgressTimer()",'syncSpotifyMini();scheduleSpotifyMini();syncLiveProgressTimer()','if(wasEditing)syncLiveProgressTimer()'])assert.ok(source.includes(guard),guard);
+console.log('Mini-player progress, visibility, centered layout and timer checks passed');

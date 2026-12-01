@@ -1,5 +1,11 @@
 # New conversation handoff
 
+## Latest checkpoint — mini-player polish (2026-12-01)
+
+User requested centred mini-player controls and a thin song-progress line along the top. Implemented on shared Spotify browser mini-player: 3px green progress, existing playback clock, no new API requests; visible-only timer, centred controls, metadata retained. JS syntax and 65 isolated assertions passed; full Node and physical layout/timing pending. Auto Lyrics physical testing remains unconfirmed.
+
+Next: Pi fast-forward `echo-show/prototype`, refresh dashboard (no backend restart/APK). Test centred controls with rail expanded/hidden and long titles; progress while playing, pause/resume, next/previous, end of track, hidden/revealed mini-player and search keyboard. Verify Auto Lyrics if not already checked. Record actual physical results before further changes.
+
 ## Latest checkpoint — Auto Lyrics (2026-12-01)
 
 User confirmed all 12 prior physical regression checklist items work. No explicit fresh Python count was supplied, so 156 remains expected, not confirmed; Node tests remain pending. Latest change is optional Auto Lyrics, default Off, in Settings > Spotify and Spotify quick settings. Full Player only; existing LRCLIB lookup must return usable matching lyrics before automatic opening. Missing/instrumental/error tracks stay on Player. Returning manually to Player suppresses automatic reopen for that track. Automatic view returns to Player on track change before checking availability. Manual lyrics still work. No new scopes/API/APK/backend changes.
