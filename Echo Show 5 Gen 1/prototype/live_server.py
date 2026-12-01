@@ -509,6 +509,95 @@ def spotify_search():
         results[kind]=rows
     return jsonify(results=results)
 
+def catalogue_query(path,args):
+    kind=args.get("kind","")
+    library=path=="/api/spotify/library"
+    allowed={"liked","album","playlist","artist"} if library else {"album","playlist","artist"}
+    if kind not in allowed:
+        raise ValueError("Invalid catalogue kind")
+    keys={"kind","after"} if library and kind=="artist" else {"kind","offset"}
+    if not library:keys.add("id")
+    if set(args)-keys or any(len(args.getlist(k))!=1 for k in args):
+        raise ValueError("Invalid catalogue query")
+    result={"kind":kind}
+    if not library:
+        ident=args.get("id","")
+        if not re.fullmatch(r"[A-Za-z0-9]{22}",ident):raise ValueError("Invalid catalogue ID")
+        result["id"]=ident
+    if "after" in args:
+        cursor=args["after"]
+        if not re.fullmatch(r"[A-Za-z0-9]{22}",cursor):raise ValueError("Invalid cursor")
+        result["after"]=cursor
+    if "offset" in args:
+        offset=args["offset"]
+        if not re.fullmatch(r"[0-9]{1,5}",offset) or int(offset)>10000 or int(offset)%20:
+            raise ValueError("Invalid offset")
+        result["offset"]=str(int(offset))
+    return result
+
+def collection_body(value):
+    if not isinstance(value,dict) or type(value.get("shuffle")) is not bool:
+        raise ValueError("Invalid collection")
+    if set(value)=={"context","shuffle"}:
+        context=value["context"]
+        if not isinstance(context,str) or not re.fullmatch(r"spotify:(album|artist|playlist):[A-Za-z0-9]{22}",context):
+            raise ValueError("Invalid context")
+        return {"context_uri":context}
+    if set(value)=={"uris","shuffle"}:
+        uris=value["uris"]
+        if not isinstance(uris,list) or not 1<=len(uris)<=20 or any(not isinstance(u,str) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",u) for u in uris):
+            raise ValueError("Invalid track collection")
+        return {"uris":uris}
+    raise ValueError("Invalid collection")
+
+@app.get("/api/spotify/library")
+@app.get("/api/spotify/detail")
+def spotify_catalogue():
+    if request.remote_addr!=HOST:raise ApiError(403,"Local catalogue request required.")
+    try:query=catalogue_query(request.path,request.args)
+    except ValueError:raise ApiError(400,"Invalid catalogue request.")
+    if not token:raise ApiError(401,"Spotify not connected.")
+    kind=query["kind"];ident=query.get("id");offset=int(query.get("offset",0))
+    params={"limit":20,"offset":offset}
+    wrap=None;result_kind=kind
+    if ident:
+        if kind=="artist":
+            path="/artists/"+ident+"/albums";result_kind="album"
+        elif kind=="album":
+            path="/albums/"+ident+"/tracks";result_kind="track"
+        else:
+            path="/playlists/"+ident+"/items";result_kind="track";wrap="item"
+    elif kind=="artist":
+        path="/me/following";params={"type":"artist","limit":20}
+        if "after" in query:params["after"]=query["after"]
+    elif kind=="liked":
+        path="/me/tracks";wrap="track";result_kind="track"
+    elif kind=="album":
+        path="/me/albums";wrap="album"
+    else:path="/me/playlists"
+    try:data=spotify("GET",path,params)
+    except ApiError as e:
+        if ident and kind=="playlist" and e.status==403:
+            return jsonify(items=[],nextOffset=None,nextAfter=None,restricted=True)
+        raise
+    if not ident and kind=="artist" and isinstance(data,dict):data=data.get("artists")
+    if not isinstance(data,dict) or not isinstance(data.get("items"),list):
+        raise ApiError(502,"Invalid catalogue response.")
+    rows=[]
+    for raw in data["items"][:20]:
+        if wrap and isinstance(raw,dict):
+            item=raw.get(wrap)
+            if wrap=="item" and item is None:item=raw.get("track")
+        else:item=raw
+        row=search_summary(item,result_kind)
+        if row:rows.append(row)
+    cursor=None
+    if not ident and kind=="artist" and data.get("next") and isinstance(data.get("cursors"),dict):
+        after=data["cursors"].get("after")
+        if isinstance(after,str) and re.fullmatch(r"[A-Za-z0-9]{22}",after) and after!=query.get("after"):cursor=after
+    next_offset=offset+20 if data.get("next") and offset<10000 and (ident or kind!="artist") else None
+    return jsonify(items=rows,nextOffset=next_offset,nextAfter=cursor,restricted=False)
+
 @app.get("/api/spotify/state")
 def state():
     global last_snapshot,last_seen,resume_blocked,spotify_health
@@ -599,9 +688,31 @@ def command():
     data=request.get_json(silent=True)
     if not isinstance(data,dict):raise ApiError(400,"Invalid command.")
     a,v=data.get("action"),data.get("value")
-    if a not in ("device","save","toggle","next","previous","seek","shuffle","repeat","volume","play_track","play_track_selected"):
+    if a not in ("device","save","toggle","next","previous","seek","shuffle","repeat","volume","play_track","play_track_selected","play_collection","play_collection_selected"):
         raise ApiError(400,"Invalid command.")
     diagnostic("command", action=a, desired=v if a=="toggle" and type(v) is bool else "-")
+    if a in ("play_collection","play_collection_selected"):
+        expected=data.get("device")
+        try:body=collection_body(v)
+        except ValueError:raise ApiError(400,"Invalid collection.")
+        if not isinstance(expected,str) or not 0<len(expected)<=256:
+            raise ApiError(400,"Invalid device.")
+        if a=="play_collection_selected":
+            if not any(d["id"]==expected and not d["restricted"] for d in devices(True)):
+                raise ApiError(409,"Selected playback device is no longer available.")
+        else:
+            p=player(True);playback_cache=None;d=p.get("device") or {}
+            if d.get("id")!=expected or d.get("is_active") is not True or d.get("is_restricted"):
+                raise ApiError(409,"Select an active playback device first.")
+        spotify("PUT","/me/player/play",{"device_id":expected},body)
+        playback_cache=devices_cache=None
+        if last_snapshot and last_snapshot.get("deviceId")!=expected:last_snapshot=last_seen=None
+        resume_blocked=False
+        # The play request has already succeeded. Report a separate shuffle failure
+        # without retrying play or claiming the shuffle was accepted.
+        try:spotify("PUT","/me/player/shuffle",{"device_id":expected,"state":str(v["shuffle"]).lower()})
+        except ApiError:return jsonify(ok=True,shuffleConfirmed=False)
+        return jsonify(ok=True,shuffleConfirmed=True)
     if a in ("play_track","play_track_selected"):
         expected=data.get("device")
         if (not isinstance(v,str) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",v)

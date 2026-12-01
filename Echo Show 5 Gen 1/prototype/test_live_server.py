@@ -92,6 +92,37 @@ class LocalTests(unittest.TestCase):
             upstream.assert_called_once_with("PUT","/me/player/play",{"device_id":"d"},{"uris":[uri]})
             self.assertEqual(devices.call_count,3)
 
+    def test_catalogue_paging_and_playlist_access(self):
+        s.token={"access_token":"synthetic"}
+        uri="spotify:track:"+"A"*22;ident="B"*22
+        item={"type":"track","name":"Track","uri":uri}
+        path="/api/spotify/library?kind=liked&offset=20"
+        with patch.object(s,"spotify",return_value={"items":[{"track":item}],"next":"ignored"}) as upstream:
+            r=self.client.get(path,base_url=self.url,headers=self.headers)
+            self.assertEqual(r.json["items"][0]["uri"],uri)
+            self.assertEqual(r.json["nextOffset"],40)
+            upstream.assert_called_once_with("GET","/me/tracks",{"limit":20,"offset":20})
+            upstream.reset_mock();upstream.return_value={"items":[{"item":item}],"next":None}
+            path="/api/spotify/detail?kind=playlist&id="+ident
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).json["items"][0]["uri"],uri)
+            upstream.assert_called_once_with("GET","/playlists/"+ident+"/items",{"limit":20,"offset":0})
+            upstream.side_effect=s.ApiError(403,"Private")
+            self.assertTrue(self.client.get(path,base_url=self.url,headers=self.headers).json["restricted"])
+            self.assertEqual(self.client.get("/api/spotify/library?kind=liked&url=x",base_url=self.url,headers=self.headers).status_code,400)
+
+    def test_collection_play_explicit_device(self):
+        s.token={"access_token":"synthetic"}
+        path="/api/spotify/command";uri="spotify:album:"+"A"*22
+        value={"context":uri,"shuffle":True}
+        with patch.object(s,"devices",return_value=[{"id":"d","restricted":False}]),patch.object(s,"spotify") as upstream:
+            self.assertEqual(self.client.post(path,base_url=self.url,headers=self.headers,json={"action":"play_collection_selected","value":value,"device":"other"}).status_code,409)
+            upstream.assert_not_called()
+            r=self.client.post(path,base_url=self.url,headers=self.headers,json={"action":"play_collection_selected","value":value,"device":"d"})
+            self.assertEqual(r.json,{"ok":True,"shuffleConfirmed":True})
+            self.assertEqual(upstream.call_count,2)
+            upstream.assert_any_call("PUT","/me/player/play",{"device_id":"d"},{"context_uri":uri})
+            upstream.assert_any_call("PUT","/me/player/shuffle",{"device_id":"d","state":"true"})
+
     def test_search_query_and_result_bounds(self):
         path="/api/spotify/search"
         with patch.object(s,"spotify") as upstream:

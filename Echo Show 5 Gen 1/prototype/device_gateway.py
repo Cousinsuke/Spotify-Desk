@@ -131,7 +131,7 @@ def config(state):
     return validate_network(data["bind"],data["network"])
 
 
-LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system"))
+LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system"))
 LIVE_POST="/api/spotify/command"
 PC_POST="/api/pc/command"
 POST_ROUTES=frozenset((LIVE_POST,PC_POST))
@@ -154,7 +154,49 @@ def switch_live(state,enabled):
     else:marker.unlink(missing_ok=True)
     revoke(state/"devices.sqlite")
 
+def catalogue_query(path,args):
+    kind=args.get("kind","")
+    library=path=="/api/spotify/library"
+    allowed={"liked","album","playlist","artist"} if library else {"album","playlist","artist"}
+    if kind not in allowed:
+        raise ValueError("Invalid catalogue kind")
+    keys={"kind","after"} if library and kind=="artist" else {"kind","offset"}
+    if not library:keys.add("id")
+    if set(args)-keys or any(len(args.getlist(k))!=1 for k in args):
+        raise ValueError("Invalid catalogue query")
+    result={"kind":kind}
+    if not library:
+        ident=args.get("id","")
+        if not re.fullmatch(r"[A-Za-z0-9]{22}",ident):raise ValueError("Invalid catalogue ID")
+        result["id"]=ident
+    if "after" in args:
+        cursor=args["after"]
+        if not re.fullmatch(r"[A-Za-z0-9]{22}",cursor):raise ValueError("Invalid cursor")
+        result["after"]=cursor
+    if "offset" in args:
+        offset=args["offset"]
+        if not re.fullmatch(r"[0-9]{1,5}",offset) or int(offset)>10000 or int(offset)%20:
+            raise ValueError("Invalid offset")
+        result["offset"]=str(int(offset))
+    return result
+
+def collection_body(value):
+    if not isinstance(value,dict) or type(value.get("shuffle")) is not bool:
+        raise ValueError("Invalid collection")
+    if set(value)=={"context","shuffle"}:
+        context=value["context"]
+        if not isinstance(context,str) or not re.fullmatch(r"spotify:(album|artist|playlist):[A-Za-z0-9]{22}",context):
+            raise ValueError("Invalid context")
+        return {"context_uri":context}
+    if set(value)=={"uris","shuffle"}:
+        uris=value["uris"]
+        if not isinstance(uris,list) or not 1<=len(uris)<=20 or any(not isinstance(u,str) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",u) for u in uris):
+            raise ValueError("Invalid track collection")
+        return {"uris":uris}
+    raise ValueError("Invalid collection")
+
 def query_for(path,args):
+    if path in ("/api/spotify/library","/api/spotify/detail"):return catalogue_query(path,args)
     if path=="/api/spotify/search":
         q=args.get("q","").strip()
         if set(args)=={"q"} and len(args.getlist("q"))==1 and 1<=len(q)<=100 and not any(ord(c)<32 or ord(c)==127 for c in q):
@@ -173,7 +215,7 @@ def query_for(path,args):
 def command_body(data):
     if not isinstance(data,dict) or set(data)-{"action","value","uri","device"}:raise ValueError("Invalid command")
     action=data.get("action")
-    if action not in ("toggle","next","previous","seek","shuffle","repeat","save","device","volume","play_track","play_track_selected"):raise ValueError("Invalid action")
+    if action not in ("toggle","next","previous","seek","shuffle","repeat","save","device","volume","play_track","play_track_selected","play_collection","play_collection_selected"):raise ValueError("Invalid action")
     for key in ("uri","device"):
         value=data.get(key)
         if value is not None and (not isinstance(value,str) or len(value)>256):raise ValueError("Invalid target")
@@ -183,7 +225,10 @@ def command_body(data):
     if action=="device" and (not isinstance(value,str) or not 0<len(value)<=256):raise ValueError("Invalid device")
     if action=="volume" and (type(value) is not int or not -25<=value<=25 or value==0 or value%5!=0 or not data.get("device")):raise ValueError("Invalid volume adjustment")
     if action in ("play_track","play_track_selected") and (not isinstance(value,str) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",value) or not data.get("device")):raise ValueError("Invalid track or device")
-    if action not in ("toggle","seek","device","volume","play_track","play_track_selected") and value is not None and type(value) is not bool:raise ValueError("Invalid value")
+    if action in ("play_collection","play_collection_selected"):
+        collection_body(value)
+        if not data.get("device"):raise ValueError("Invalid device")
+    if action not in ("toggle","seek","device","volume","play_track","play_track_selected","play_collection","play_collection_selected") and value is not None and type(value) is not bool:raise ValueError("Invalid value")
     return data
 
 def local_api(method,path,params,body):

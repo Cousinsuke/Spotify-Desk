@@ -117,14 +117,17 @@ class LiveGatewayTests(GatewayTests):
         self.assertEqual(self.calls,[])
     def test_live_allowlist(self):
         self.pair()
-        expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/pc/state",
+        expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/pc/state",
                   "/api/weather","/api/glucose","/api/calendar","/api/system"}
         self.assertEqual(g.LIVE_GET,expected)
+        queries={"/api/spotify/search":{"q":"synthetic"},"/api/spotify/library":{"kind":"liked"},"/api/spotify/detail":{"kind":"album","id":"A"*22}}
         for path in expected:
             self.assertEqual(self.req(path).status_code,403)
-            target=path+"?q=synthetic" if path=="/api/spotify/search" else path
+            query=queries.get(path,{})
+            from urllib.parse import urlencode
+            target=path+("?"+urlencode(query) if query else "")
             self.assertEqual(self.req(target,headers={"X-Desk-Preview":"1"}).json,{"synthetic":True})
-        self.assertCountEqual(self.calls,[("GET",path,{"q":"synthetic"} if path=="/api/spotify/search" else {},None) for path in expected])
+        self.assertCountEqual(self.calls,[("GET",path,queries.get(path,{}),None) for path in expected])
         self.assertEqual(self.req("/api/calendar?month=2026-11-01",headers={"X-Desk-Preview":"1"}).status_code,200)
         self.assertEqual(self.calls[-1][2],{"month":"2026-11-01"})
         self.assertEqual(self.req("/api/calendar?url=http://example.com",headers={"X-Desk-Preview":"1"}).status_code,400)
@@ -161,6 +164,17 @@ class LiveGatewayTests(GatewayTests):
             self.assertEqual(self.req(path,"POST",headers=h,json={"action":"play_track_selected","value":value,"device":device}).status_code,400)
         self.assertEqual(self.req(path,"POST",headers=h,json={"action":"play_track_selected","value":uri,"device":"d"}).status_code,200)
         self.assertEqual(self.calls,[("POST",path,{},{"action":"play_track_selected","value":uri,"device":"d"})])
+
+    def test_catalogue_and_collection_boundary(self):
+        self.pair()
+        h={"X-Desk-Preview":"1","Origin":self.base}
+        for path in ("/api/spotify/library","/api/spotify/detail?kind=album&id=bad","/api/spotify/library?kind=liked&offset=1","/api/spotify/library?kind=artist&offset=20","/api/spotify/library?kind=liked&url=x"):
+            self.assertEqual(self.req(path,headers=h).status_code,400)
+        self.assertEqual(self.req("/api/spotify/library?kind=artist&after="+"A"*22,headers=h).status_code,200)
+        path="/api/spotify/command";uri="spotify:album:"+"A"*22
+        for value in ({"context":"bad","shuffle":False},{"context":uri,"shuffle":"false"},{"uris":[],"shuffle":False}):
+            self.assertEqual(self.req(path,"POST",headers=h,json={"action":"play_collection_selected","value":value,"device":"d"}).status_code,400)
+        self.assertEqual(self.req(path,"POST",headers=h,json={"action":"play_collection_selected","value":{"context":uri,"shuffle":True},"device":"d"}).status_code,200)
 
     def test_search_boundary(self):
         self.pair()
