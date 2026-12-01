@@ -665,3 +665,16 @@ html[data-device-gateway="1"] #demo{display:none}
 .spotify-search-result{display:flex;align-items:center;min-width:0;gap:7px;text-align:left;border:0;border-radius:9px;background:#ffffff0c;padding:6px}
 .spotify-search-result:not(button){opacity:.9}
 @media(max-width:840px){.spotify-search-form button{padding:5px 7px}.spotify-search-key-row{gap:3px}.spotify-search-key-row button{min-height:31px;font-size:14px}.spotify-search-special button{font-size:12px}}
+
+/* Use the Android IME rather than a simulated keyboard. Keep the search field
+   at the top of the visible WebView while the IME reduces its viewport. */
+.spotify-search-form input::-webkit-search-cancel-button{display:none}
+.spotify-search-form{position:sticky;top:0;z-index:2;background:#171b1f;border-radius:9px}
+.spotify-search-pending{font-size:10px!important;color:#b4bcb8!important}
+#spotifySearchChoose{padding:6px 10px;font-size:13px}
+#screen[data-page=spotify][data-search-editing=true]{position:fixed;top:0;left:50%;transform:translateX(-50%);height:min(480px,var(--search-visible-height,100vh));max-height:none;aspect-ratio:auto;width:min(960px,100vw)}
+#screen[data-search-editing=true] #page{inset:0!important;padding:5px 8px!important}
+#screen[data-search-editing=true] .spotify-header,#screen[data-search-editing=true] .spotify-browser-nav,#screen[data-search-editing=true] #rail,#screen[data-search-editing=true] #reveal,#screen[data-search-editing=true] #quickHandle,#screen[data-search-editing=true] #spotifyMini,#screen[data-search-editing=true] #spotifyMiniReveal,#screen[data-search-editing=true] .spotify-search-heading{display:none!important}
+#screen[data-search-editing=true] .spotify-browser-grid{grid-template-columns:minmax(0,1fr)!important;gap:0}
+#screen[data-search-editing=true] .spotify-browser-content{padding:4px 5px}
+#screen[data-search-editing=true] .spotify-search-form{margin:0 0 6px}

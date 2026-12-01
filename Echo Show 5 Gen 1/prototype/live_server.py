@@ -599,19 +599,27 @@ def command():
     data=request.get_json(silent=True)
     if not isinstance(data,dict):raise ApiError(400,"Invalid command.")
     a,v=data.get("action"),data.get("value")
-    if a not in ("device","save","toggle","next","previous","seek","shuffle","repeat","volume","play_track"):
+    if a not in ("device","save","toggle","next","previous","seek","shuffle","repeat","volume","play_track","play_track_selected"):
         raise ApiError(400,"Invalid command.")
     diagnostic("command", action=a, desired=v if a=="toggle" and type(v) is bool else "-")
-    if a=="play_track":
+    if a in ("play_track","play_track_selected"):
         expected=data.get("device")
         if (not isinstance(v,str) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",v)
                 or not isinstance(expected,str) or not 0<len(expected)<=256):
             raise ApiError(400,"Invalid track or device.")
-        p=player(True);playback_cache=None;d=p.get("device") or {}
-        if d.get("id")!=expected or d.get("is_active") is not True or d.get("is_restricted"):
-            raise ApiError(409,"Select an active playback device first.")
+        if a=="play_track_selected":
+            # Only an explicit device selection may start on an idle device.
+            if not any(d["id"]==expected and not d["restricted"] for d in devices(True)):
+                raise ApiError(409,"Selected playback device is no longer available.")
+        else:
+            p=player(True);playback_cache=None;d=p.get("device") or {}
+            if d.get("id")!=expected or d.get("is_active") is not True or d.get("is_restricted"):
+                raise ApiError(409,"Select an active playback device first.")
         spotify("PUT","/me/player/play",{"device_id":expected},{"uris":[v]})
-        playback_cache=None
+        playback_cache=devices_cache=None
+        if a=="play_track_selected" and last_snapshot and last_snapshot.get("deviceId")!=expected:
+            last_snapshot=last_seen=None
+        resume_blocked=False
         return jsonify(ok=True)
     if a=="volume":
         expected=data.get("device")

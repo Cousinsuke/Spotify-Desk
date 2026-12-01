@@ -81,6 +81,17 @@ class LocalTests(unittest.TestCase):
                 self.assertEqual(r.status_code,status)
             upstream.assert_called_once_with("PUT","/me/player/play",{"device_id":"d"},{"uris":[uri]})
 
+    def test_play_track_selected_device(self):
+        uri="spotify:track:"+"A"*22
+        path="/api/spotify/command"
+        s.token={"access_token":"synthetic"}
+        with patch.object(s,"devices",return_value=[{"id":"d","restricted":False},{"id":"restricted","restricted":True}]) as devices,patch.object(s,"spotify") as upstream:
+            for value,device,status in (("invalid","d",400),(uri,"gone",409),(uri,"restricted",409),(uri,"d",200)):
+                response=self.client.post(path,base_url=self.url,headers=self.headers,json={"action":"play_track_selected","value":value,"device":device})
+                self.assertEqual(response.status_code,status)
+            upstream.assert_called_once_with("PUT","/me/player/play",{"device_id":"d"},{"uris":[uri]})
+            self.assertEqual(devices.call_count,3)
+
     def test_search_query_and_result_bounds(self):
         path="/api/spotify/search"
         with patch.object(s,"spotify") as upstream:

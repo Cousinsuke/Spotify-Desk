@@ -63,11 +63,12 @@ async function confirmTrack(version){
 }
 api.command=async(action,value,expectedDevice=null)=>{
   if(!enabled||commandBusy||!state.connected||state.error)return;
+  if(action==='play_track_selected'&&(typeof expectedDevice!=='string'||!expectedDevice||expectedDevice.length>256))return;
   if(action==='volume'&&(!expectedDevice||state.deviceId!==expectedDevice||state.inactive||state.supportsVolume!==true))return;
   if(action==='toggle')value=!state.playing;
   const pos=api.position(), prior=state, priorReceived=received;
   const intent={action,value,uri:state.uri,trackKey:state.trackKey,device:state.deviceId,position:pos,before:action==='shuffle'?state.shuffle:action==='repeat'?state.repeat:state.saved};
-  const payload={action,value,uri:intent.uri,device:intent.device};
+  const payload={action,value,uri:intent.uri,device:action==='play_track_selected'?expectedDevice:intent.device};
   commandBusy=true;const version=++generation;message='';messageUntil=0;
   override=['toggle','seek','next','previous','shuffle','repeat','save'].includes(action)?{...intent,expires:Infinity}:null;
   // Match original Desk: immediate feedback on press; restore prior state on failed write.

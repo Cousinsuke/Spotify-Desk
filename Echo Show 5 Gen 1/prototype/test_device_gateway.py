@@ -153,6 +153,15 @@ class LiveGatewayTests(GatewayTests):
         g.revoke(self.path)
         self.assertEqual(self.req("/api/spotify/home/top",headers=h).status_code,401)
 
+    def test_play_track_selected_boundary(self):
+        self.pair()
+        h={"X-Desk-Preview":"1","Origin":self.base};path="/api/spotify/command"
+        uri="spotify:track:"+"A"*22
+        for value,device in ((uri,None),("spotify:album:"+"A"*22,"d"),(uri,"")):
+            self.assertEqual(self.req(path,"POST",headers=h,json={"action":"play_track_selected","value":value,"device":device}).status_code,400)
+        self.assertEqual(self.req(path,"POST",headers=h,json={"action":"play_track_selected","value":uri,"device":"d"}).status_code,200)
+        self.assertEqual(self.calls,[("POST",path,{},{"action":"play_track_selected","value":uri,"device":"d"})])
+
     def test_search_boundary(self):
         self.pair()
         h={"X-Desk-Preview":"1","Origin":self.base};path="/api/spotify/search"
