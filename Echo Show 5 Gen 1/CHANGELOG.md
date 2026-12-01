@@ -1,5 +1,9 @@
 # Echo Show 5 Gen 1 changelog
 
+## 2026-12-01 — White mini-player progress indicator
+
+User accepted the centred mini-player controls and top-edge progress indicator, and requested white instead of green. Changed only the progress fill colour to pure white (#ffffff); existing 3px height, track background, placement, progress timing, visibility and controls are unchanged. 37 isolated mini-player assertions passed in JS runtime, including a new white-fill source guard; full Node/browser run and physical confirmation of the new colour pending. CSS-only application change: fast-forward and refresh, no service restart or APK update.
+
 ## 2026-12-01 — Centred Spotify mini-player and top progress line
 
 User requested previous/play-pause/next centred rather than right-aligned and a song progress line along the top of the Spotify Home mini-player. Shared browser mini-player now uses symmetrical flexible columns with the transport group exactly centred and left metadata/artwork retained with ellipsis. A thin 3px Spotify-green read-only line spans the top edge, fills left-to-right from the existing playback clock, freezes when paused, reflects seek/track changes, clamps to 0–100% and clears for unavailable/unknown duration. No seek gesture, extra labels or extra API traffic. Shared Home/Search/Library mini-player inherits the layout. Reuses existing 200ms visible live progress scheduler (sample uses existing tick); stops when mini-player auto-hides, browser closes, document hides or search keyboard covers it, refreshes on reveal. Existing Spotify Connect/PC/sample playback, artwork, auto-hide and reveal unchanged. JS syntax and 65 isolated mini-player/browser assertions passed using JS runtime; full Node/browser and physical tests pending. Static assets only; pull and reload, no service restart or APK. Previous Auto Lyrics physical acceptance not explicitly reported.

@@ -1,5 +1,7 @@
 # Echo Show 5 — dashboard UI direction
 
+**2026-12-01 colour refinement:** User accepted the mini-player layout and progress indicator and requested the top-edge progress fill in white (#ffffff), superseding the earlier green choice.
+
 **2026-12-01 mini-player refinement:** Centre previous/play-pause/next independently of artwork/title width and add a thin top-edge read-only Spotify-green progress indicator. Existing auto-hide and reveal behavior retained. Physical review pending.
 
 **2026-12-01 refinement:** User requested opt-in Auto Lyrics in Spotify Settings. Automatically switch only after confirming usable current-track lyrics, retain manual Player override for the current song, and never interrupt browser/queue/other dashboard pages. Implementation and validation notes in [prototype README](prototype/README.md).

@@ -1,5 +1,11 @@
 # Validation checklist and roadmap
 
+## Mini-player colour follow-up — 2026-12-01
+
+- [x] User accepted the centred controls and top-edge progress feature.
+- [ ] Confirm the new white fill on the Echo; isolated regression checks passed.
+
+
 ## Latest mini-player validation — 2026-12-01
 
 - [ ] Physical centre alignment and long-title fit, progress through play/pause/seek/skip, auto-hide/reveal and keyboard; JS syntax and isolated assertions passed.

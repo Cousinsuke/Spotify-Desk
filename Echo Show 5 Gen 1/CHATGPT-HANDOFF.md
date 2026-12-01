@@ -1,5 +1,9 @@
 # New conversation handoff
 
+## Latest checkpoint — white mini-player progress (2026-12-01)
+
+User accepted the preceding mini-player layout and progress feature and requested a white fill instead of green. CSS fill is now #ffffff; no other application behavior changed. 37 isolated assertions passed; physical colour confirmation and full Node suite pending. Next: fast-forward the Pi prototype branch and refresh the Echo dashboard. No backend restart or APK required. Auto Lyrics physical testing remains unconfirmed unless separately reported.
+
 ## Latest checkpoint — mini-player polish (2026-12-01)
 
 User requested centred mini-player controls and a thin song-progress line along the top. Implemented on shared Spotify browser mini-player: 3px green progress, existing playback clock, no new API requests; visible-only timer, centred controls, metadata retained. JS syntax and 65 isolated assertions passed; full Node and physical layout/timing pending. Auto Lyrics physical testing remains unconfirmed.
