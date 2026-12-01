@@ -143,12 +143,12 @@ function calendarSample(today){
   const base=calendarDate(today);
   return [0,2,5].map((offset,i)=>({date:calendarKey(new Date(base.getFullYear(),base.getMonth(),base.getDate()+offset,12)),title:['Example appointment','Example reminder','Example event'][i],time:['18:00 – 19:00','All day','10:00 – 11:00'][i]}));
 }
-const defaults=()=>({theme:'graphite',railStyle:'floating',opacity:100,delay:10,animation:'slide',speed:180,brightness:100,...normaliseNight(),spotifyBackground:'album',spotifyMiniDelay:'10',weatherDays:'3',weatherIcons:'colour',glucoseView:'both',glucoseBackground:'green',echoDeviceId:'',appLayout:normaliseApps(),...normaliseHome(),autoHide:{home:true,spotify:true,weather:true,glucose:true,settings:false,calendar:true,system:true}});
+const defaults=()=>({theme:'graphite',railStyle:'floating',opacity:100,delay:10,animation:'slide',speed:180,brightness:100,...normaliseNight(),spotifyBackground:'album',spotifyAutoLyrics:'off',spotifyMiniDelay:'10',weatherDays:'3',weatherIcons:'colour',glucoseView:'both',glucoseBackground:'green',echoDeviceId:'',appLayout:normaliseApps(),...normaliseHome(),autoHide:{home:true,spotify:true,weather:true,glucose:true,settings:false,calendar:true,system:true}});
 const weather=window.EchoWeatherLive.enabled?window.EchoWeatherLive:window.EchoWeatherPreview;let weatherDay=0,weatherView='hourly';
 const music=window.EchoSpotifyPreview;let playback=music.initial();const live=window.EchoSpotifyLive;const liveEnabled=live.enabled;
 const glucosePreview=window.EchoGlucosePreview,glucoseLive=window.EchoGlucoseLive;let glucoseHours=6,glucoseScale='auto',glucoseScenario='range',glucoseData=glucoseLive.enabled?glucoseLive.data:glucosePreview.make();
 const key='echo-show-preview-prefs-v1';let prefs=defaults(),active='home',category='navigation',expanded=true,timer,overlay=null,gesture=null;
-try{const p=JSON.parse(localStorage.getItem(key)||'null');if(p&&typeof p==='object'){for(const [k,allowed] of Object.entries({theme:['graphite','black'],railStyle:['floating','transparent','edge'],animation:['none','fade','slide'],night:['off','manual','scheduled'],spotifyBackground:['album','art','theme'],spotifyMiniDelay:['off','5','10','20','30','60'],weatherDays:['3','5','7'],weatherIcons:['colour','outline'],glucoseView:['live','graph','both'],glucoseBackground:['green','dynamic','theme']}))if(allowed.includes(p[k]))prefs[k]=p[k];for(const [k,min,max] of [['opacity',25,100],['delay',5,60],['speed',100,350],['brightness',10,100]])if(Number.isFinite(p[k])&&p[k]>=min&&p[k]<=max)prefs[k]=p[k];prefs.echoDeviceId=normaliseEchoDevice(p.echoDeviceId);Object.assign(prefs,normaliseHome(p));Object.assign(prefs,normaliseNight(p));prefs.appLayout=normaliseApps(p.appLayout);for(const id of Object.keys(apps))if(typeof p.autoHide?.[id]==='boolean')prefs.autoHide[id]=p.autoHide[id]}}catch{}
+try{const p=JSON.parse(localStorage.getItem(key)||'null');if(p&&typeof p==='object'){for(const [k,allowed] of Object.entries({theme:['graphite','black'],railStyle:['floating','transparent','edge'],animation:['none','fade','slide'],night:['off','manual','scheduled'],spotifyBackground:['album','art','theme'],spotifyAutoLyrics:['off','on'],spotifyMiniDelay:['off','5','10','20','30','60'],weatherDays:['3','5','7'],weatherIcons:['colour','outline'],glucoseView:['live','graph','both'],glucoseBackground:['green','dynamic','theme']}))if(allowed.includes(p[k]))prefs[k]=p[k];for(const [k,min,max] of [['opacity',25,100],['delay',5,60],['speed',100,350],['brightness',10,100]])if(Number.isFinite(p[k])&&p[k]>=min&&p[k]<=max)prefs[k]=p[k];prefs.echoDeviceId=normaliseEchoDevice(p.echoDeviceId);Object.assign(prefs,normaliseHome(p));Object.assign(prefs,normaliseNight(p));prefs.appLayout=normaliseApps(p.appLayout);for(const id of Object.keys(apps))if(typeof p.autoHide?.[id]==='boolean')prefs.autoHide[id]=p.autoHide[id]}}catch{}
 function apply(){screen.dataset.homeLayout=prefs.homeLayout;screen.dataset.homeClock=prefs.homeClock;screen.dataset.homeWallpaper=prefs.homeWallpaper;screen.dataset.homeMarquee=prefs.homeMarquee;screen.dataset.homeVisible=String(!document.hidden);screen.dataset.glucoseBackground=prefs.glucoseBackground;screen.dataset.glucoseBand=glucosePreview.theme(glucoseData.latest?.mmol,glucoseData.status);screen.dataset.spotifyBackground=prefs.spotifyBackground;screen.dataset.theme=prefs.theme;screen.dataset.rail=prefs.railStyle;screen.dataset.animation=prefs.animation;screen.style.setProperty('--rail-opacity',prefs.opacity/100);screen.style.setProperty('--speed',prefs.speed+'ms');updateNightMode();}
 let nativeBrightness=false;
 function updateNightMode(){
@@ -424,7 +424,7 @@ async function refreshSystem(){
   finally{systemRequest=false}
 }
 function renderPage(){if(active!=='home')stopHomeMarquees();screen.dataset.page=active;renderRail();if(active==='home'){renderHome()}else if(active==='spotify'){renderSpotify();if(liveEnabled)live.refresh()}else if(active==='weather'){renderWeather()}else if(active==='glucose'){renderGlucose()}else if(active==='settings'){renderSettings()}else if(active==='calendar'){renderCalendar();refreshCalendar()}else if(active==='system'){renderSystem();refreshSystem();if(liveEnabled)live.refresh()}else{page.innerHTML='<div class="placeholder"><h1>'+apps[active]+'</h1><p>This page is planned for a later prototype increment. No live service is connected.</p><button data-page="home">Return Home</button></div>'}syncLiveProgressTimer()}
-function navigate(id){if(id!=='home'&&!enabledAppIds.includes(id))return;if(active==='spotify')closeSpotifyBrowser(false);if(glucoseObserver){glucoseObserver.disconnect();glucoseObserver=null}closeOverlay(false);if(active==='spotify'&&id!=='spotify'){setQueueOpen(false);resetLyrics();lyricsOpen=false}active=id;systemGeneration++;if(id==='system'){systemData=null;systemFailed=false;echoData=null}if(id==='calendar')calendarReset();renderPage();setRail(true);if(weather.enabled&&['home','weather'].includes(active))weather.refresh();if(glucoseLive.enabled&&['home','glucose'].includes(active)){updateLiveGlucose();glucoseLive.refresh()}}
+function navigate(id){if(id!=='home'&&!enabledAppIds.includes(id))return;if(active==='spotify')closeSpotifyBrowser(false);if(glucoseObserver){glucoseObserver.disconnect();glucoseObserver=null}closeOverlay(false);if(active==='spotify'&&id!=='spotify'){setQueueOpen(false);resetLyrics();lyricsOpen=false;autoLyricsOwned=false}active=id;systemGeneration++;if(id==='system'){systemData=null;systemFailed=false;echoData=null}if(id==='calendar')calendarReset();renderPage();setRail(true);if(weather.enabled&&['home','weather'].includes(active))weather.refresh();if(glucoseLive.enabled&&['home','glucose'].includes(active)){updateLiveGlucose();glucoseLive.refresh()}}
 function closeOverlay(restore=true){closeThemedSelect(false);const previous=overlay;const refreshPlaylist=closePlaylistPanel();overlay=null;drawer.hidden=true;quick.hidden=true;$('devices').hidden=true;$('weatherDetails').hidden=true;shade.hidden=true;renderRail();if(restore){if(previous==='quick')$('quickHandle').focus();else if(previous==='devices')$('deviceSelect')?.focus();else if(previous==='weather')(page.querySelector('[data-weather-day="'+weatherDay+'"]')||page.querySelector('[data-hour-day="'+weatherDay+'"]')||$('forecastDays'))?.focus();else rail.querySelector('[data-open=drawer]')?.focus()}schedule();if(refreshPlaylist&&spotifyCatalogueView===refreshPlaylist&&spotifyBrowserOpen)loadSpotifyCatalogue(refreshPlaylist)}
 function openOverlay(id,devicePurpose='all'){if(queueJump)queueJump.cancelled=true;endSpotifySearchEditing();closeThemedSelect(false);if(devicePurpose!=='playlist-edit')closePlaylistPanel();overlay=id;clearTimeout(timer);shade.hidden=false;drawer.hidden=id!=='drawer';quick.hidden=id!=='quick';$('devices').hidden=id!=='devices';$('weatherDetails').hidden=id!=='weather';if(id==='drawer'){setRail(true);drawer.innerHTML='<header>Apps<button data-close aria-label="Close Apps">×</button></header><div class="app-grid">'+prefs.appLayout.order.map(a=>'<button data-page="'+a+'">'+icon(a)+apps[a]+'</button>').join('')+'</div>'}else if(id==='devices'){if(!['search-play','playlist-edit'].includes(devicePurpose))renderDevices(devicePurpose)}else if(id==='weather'){renderWeatherDetails()}else{renderQuick()}renderRail();(id==='drawer'?drawer:id==='devices'?$('devices'):id==='weather'?$('weatherDetails'):quick).querySelector('[data-close]')?.focus()}
 function selectRow(label,k,options){return '<div class="setting"><label>'+label+'</label><select aria-label="'+label+'" data-pref="'+k+'">'+options.map(([v,t])=>'<option value="'+v+'" '+(String(prefs[k])===String(v)?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'}
@@ -476,10 +476,10 @@ screen.addEventListener('click',e=>{const b=e.target.closest('button');if(e.targ
   return
 }if(b.dataset.device){playback=music.reduce(playback,'device',b.dataset.device);closeOverlay(false);renderSpotify();$('deviceSelect')?.focus();return}if(b.dataset.page){navigate(b.dataset.page);return}if(b.dataset.appMove){const id=b.dataset.appMove,delta=Number(b.dataset.direction);prefs.appLayout=changeAppOrder(prefs.appLayout,id,delta);refreshAppSettings(id,'move',delta);return}if(b.dataset.category){category=b.dataset.category;renderSettings();return}if(b.hasAttribute('data-reset')&&confirm('Reset preview preferences only?')){prefs=defaults();save();renderRail();renderSettings()}});
 screen.addEventListener('input',e=>{const el=e.target,k=el.dataset.pref;if(el.id==='seek'){if(liveEnabled){$('elapsed').textContent=music.time(Number(el.value));return}musicAction('seek',Number(el.value),false);return}if(!k||el.type!=='range')return;prefs[k]=Number(el.value);const o=el.parentElement.querySelector('output');if(o)o.textContent=el.value+(k==='speed'?' ms':'%');if(k==='nightDim')syncNightControls();save()});
-screen.addEventListener('change',e=>{const el=e.target,k=el.dataset.pref;if(el.dataset.nightTime){const key=el.dataset.nightTime;if(['nightStart','nightEnd'].includes(key)&&nightMinutes(el.value)!==null){prefs[key]=el.value;syncNightControls();save()}else if(['nightStart','nightEnd'].includes(key))el.value=prefs[key];return}if(el.dataset.glucoseControl){changeGlucose(el.dataset.glucoseControl,el.value);return}if(el.id==='weatherView'){if(['hourly','daily'].includes(el.value)&&el.value!==weatherView){weatherView=el.value;renderWeather(true);$('weatherView')?.focus()}return}if(el.id==='seek'&&liveEnabled){if(!pcSelected)live.command('seek',Number(el.value));return}if(el.dataset.mode!==undefined){musicAction('mode',el.value);if(overlay==='quick'){renderQuick();syncLiveMode()}return}if(el.dataset.appPin){const id=el.dataset.appPin;prefs.appLayout=changeAppPin(prefs.appLayout,id,el.checked);refreshAppSettings(id,'pin');return}if(el.dataset.hide){prefs.autoHide[el.dataset.hide]=el.checked;save();return}if(k&&el.tagName==='SELECT'){if(Object.prototype.hasOwnProperty.call(homeOptions,k)&&!homeOptions[k].some(([id])=>id===el.value))return;if(k==='night'&&!['off','manual','scheduled'].includes(el.value))return;if(Object.prototype.hasOwnProperty.call(homeOptions,k)){
+screen.addEventListener('change',e=>{const el=e.target,k=el.dataset.pref;if(el.dataset.nightTime){const key=el.dataset.nightTime;if(['nightStart','nightEnd'].includes(key)&&nightMinutes(el.value)!==null){prefs[key]=el.value;syncNightControls();save()}else if(['nightStart','nightEnd'].includes(key))el.value=prefs[key];return}if(el.dataset.glucoseControl){changeGlucose(el.dataset.glucoseControl,el.value);return}if(el.id==='weatherView'){if(['hourly','daily'].includes(el.value)&&el.value!==weatherView){weatherView=el.value;renderWeather(true);$('weatherView')?.focus()}return}if(el.id==='seek'&&liveEnabled){if(!pcSelected)live.command('seek',Number(el.value));return}if(el.dataset.mode!==undefined){musicAction('mode',el.value);if(overlay==='quick'){renderQuick();syncLiveMode()}return}if(el.dataset.appPin){const id=el.dataset.appPin;prefs.appLayout=changeAppPin(prefs.appLayout,id,el.checked);refreshAppSettings(id,'pin');return}if(el.dataset.hide){prefs.autoHide[el.dataset.hide]=el.checked;save();return}if(k&&el.tagName==='SELECT'){if(Object.prototype.hasOwnProperty.call(homeOptions,k)&&!homeOptions[k].some(([id])=>id===el.value))return;if(k==='night'&&!['off','manual','scheduled'].includes(el.value))return;if(k==='spotifyAutoLyrics'&&!['off','on'].includes(el.value))return;if(Object.prototype.hasOwnProperty.call(homeOptions,k)){
   Object.assign(prefs,changeHomePreference(prefs,k,el.value));
   for(const select of screen.querySelectorAll('select[data-pref="homeLayout"],select[data-pref="homePlacement"]'))select.value=prefs[select.dataset.pref];
-}else prefs[k]=k==='delay'?Number(el.value):el.value;if(k==='night')syncNightControls();save();if(k==='spotifyMiniDelay'&&spotifyBrowserOpen)showSpotifyMini();if(active==='home'&&(Object.prototype.hasOwnProperty.call(homeOptions,k)||k==='animation'))renderHome();if(active==='weather'&&['weatherDays','weatherIcons'].includes(k))renderWeather();if(active==='glucose'&&['glucoseView','glucoseBackground'].includes(k))renderGlucose()}});
+}else prefs[k]=k==='delay'?Number(el.value):el.value;if(k==='night')syncNightControls();save();if(k==='spotifyMiniDelay'&&spotifyBrowserOpen)showSpotifyMini();if(k==='spotifyAutoLyrics'&&active==='spotify')syncLyricsView(pcSelected?pcState:live.state);if(active==='home'&&(Object.prototype.hasOwnProperty.call(homeOptions,k)||k==='animation'))renderHome();if(active==='weather'&&['weatherDays','weatherIcons'].includes(k))renderWeather();if(active==='glucose'&&['glucoseView','glucoseBackground'].includes(k))renderGlucose()}});
 screen.addEventListener('pointerdown',e=>{if(active==='calendar'&&e.target.closest('.cal-grid')){gesture=null;schedule();return}const r=screen.getBoundingClientRect();gesture={x:e.clientX,y:e.clientY,top:e.clientY-r.top<28,edge:r.right-e.clientX<30,control:!!e.target.closest('input,select,button:not(#quickHandle):not(#reveal)')};schedule()});
 screen.addEventListener('pointerup',e=>{if(!gesture)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;const g=gesture;gesture=null;if(overlay||themedSelectOpen||g.control)return;if(g.top&&dy>50&&dy>Math.abs(dx)*1.4)openOverlay('quick');else if(g.edge&&dx< -45&&Math.abs(dx)>Math.abs(dy)*1.4)setRail(true)});
 screen.addEventListener('pointercancel',()=>{gesture=null});rail.addEventListener('focusout',()=>setTimeout(schedule,0));screen.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay){closeOverlay();return}if(e.key==='Escape'&&expanded&&prefs.autoHide[active]){setRail(false);return}schedule()});
@@ -628,7 +628,7 @@ function selectPC(value){
 }
 function modeOptions(){if(liveEnabled)return '<option value="wifi" '+(liveMode()==='wifi'?'selected':'')+'>Wi-Fi</option><option value="pc" '+(!echoModeSupported()?'disabled':pcSelected?'selected':'')+'>PC</option><option value="echo" '+(!echoModeSupported()?'disabled':liveMode()==='echo'?'selected':'')+'>'+(echoModeSupported()?(prefs.echoDeviceId?'Echo':'Echo · set up'):'Echo · paired display only')+'</option>';return [['wifi','Wi-Fi'],['pc','PC'],['echo','Echo · pending']].map(([id,label])=>'<option value="'+id+'" '+(id===playback.mode?'selected ':'')+(id==='echo'?'disabled':'')+'>'+label+'</option>').join('')}
 function spotifyModeRow(){return '<div class="setting"><label>Playback mode</label><select data-mode aria-label="Playback mode">'+modeOptions()+'</select></div>'}
-function spotifyBackgroundRow(){return selectRow('Background','spotifyBackground',[['album','Album colours'],['art','Dimmed album artwork'],['theme','Global theme']])+selectRow('Mini-player auto-hide','spotifyMiniDelay',[['off','Never'],['5','5 seconds'],['10','10 seconds'],['20','20 seconds'],['30','30 seconds'],['60','60 seconds']])}
+function spotifyBackgroundRow(){return selectRow('Background','spotifyBackground',[['album','Album colours'],['art','Dimmed album artwork'],['theme','Global theme']])+selectRow('Auto Lyrics','spotifyAutoLyrics',[['off','Off'],['on','On']])+selectRow('Mini-player auto-hide','spotifyMiniDelay',[['off','Never'],['5','5 seconds'],['10','10 seconds'],['20','20 seconds'],['30','30 seconds'],['60','60 seconds']])}
 function artwork(t){return '<svg viewBox="0 0 320 320" role="img" aria-label="Abstract sample album artwork"><rect width="320" height="320" fill="'+t.colors[0]+'"/><circle cx="190" cy="105" r="94" fill="'+t.colors[1]+'"/><path d="M0 235 100 70 210 235 320 115V320H0Z" fill="'+t.colors[2]+'"/><circle cx="112" cy="215" r="66" fill="none" stroke="'+t.colors[1]+'" opacity=".6" stroke-width="12"/><text x="160" y="290" text-anchor="middle" fill="white" font-size="12" letter-spacing="4">SAMPLE ART</text></svg>'}
 // Queue panel uses existing Connect account; no reads when closed or hidden.
 let queueOpen=false,queueGeneration=0,queueAbort=null,queueTimer=null,queueKey=null,queueSignature=null,queueJump=null;
@@ -753,8 +753,9 @@ function setQueueOpen(open){
  if(queueOpen){queueMessage('Start Spotify playback to see the queue.');syncQueue(live.state)}else $('queueList')?.replaceChildren();
 }
 page.addEventListener('click',e=>{if(e.target.closest('#queueToggle'))setQueueOpen(!queueOpen);else if(e.target.closest('#queueClose')){setQueueOpen(false);$('queueToggle')?.focus()}});
-// Transient Spotify subview. No lyric requests when closed or hidden.
+// Transient Spotify subview. Closed player may probe only with opt-in Auto Lyrics.
 let lyricsOpen=false,lyricsKey=null,lyricsLines=[],lyricsRows=[],lyricsIndex=-2,lyricsGeneration=0,lyricsAbort=null,lyricsRetry=null;
+let autoLyricsReady=null,autoLyricsOwned=false,autoLyricsSuppressed=null;
 function lyricLineAt(lines,ms){
   let lo=0,hi=lines.length;
   while(lo<hi){const mid=(lo+hi)>>1;if(lines[mid].ms<=ms)lo=mid+1;else hi=mid}
@@ -762,7 +763,7 @@ function lyricLineAt(lines,ms){
 }
 function resetLyrics(){
   lyricsGeneration++;if(lyricsAbort)lyricsAbort.abort();lyricsAbort=null;clearTimeout(lyricsRetry);lyricsRetry=null;
-  lyricsKey=null;lyricsLines=[];lyricsRows=[];lyricsIndex=-2;
+  lyricsKey=null;lyricsLines=[];lyricsRows=[];lyricsIndex=-2;autoLyricsReady=null;
   const list=$('lyricsList');if(list){list.replaceChildren();list.scrollTop=0;list.dataset.synced='false'}
 }
 function lyricsStatus(text){
@@ -779,6 +780,17 @@ function updateLyricsHighlight(){
   const list=$('lyricsList'),row=lyricsRows[Math.max(0,i)];
   if(list&&row)list.scrollTop=Math.max(0,row.offsetTop-list.clientHeight*.42+row.offsetHeight*.5);
 }
+function usableLyricsRows(data){
+  if(!data||!['synced','plain'].includes(data.status)||!Array.isArray(data.lines))return [];
+  return data.lines.slice(0,500).filter(row=>row&&typeof row.text==='string'&&row.text.trim()&&(data.status!=='synced'||Number.isFinite(row.ms)));
+}
+function autoLyricsEligible({enabled,visible,browser,blocked,playing,pending,key,suppressed}){
+  return enabled&&visible&&!browser&&!blocked&&playing&&!pending&&!!key&&key!==suppressed;
+}
+function lyricsTrackKey(s){return liveEnabled&&!pcSelected&&s?.connected&&!s.error&&!s.inactive&&s.uri&&s.trackKey?s.trackKey:null}
+function canAutoLyrics(s,key){
+  return autoLyricsEligible({enabled:prefs.spotifyAutoLyrics==='on',visible:active==='spotify'&&!document.hidden&&!!$('spotifyLayout'),browser:spotifyBrowserOpen,blocked:!!(overlay||themedSelectOpen||queueOpen||playlistPanel),playing:!!s?.playing,pending:!!(live.pending||live.pendingTrack),key,suppressed:autoLyricsSuppressed});
+}
 function showLyrics(data){
   const list=$('lyricsList');if(!list)return;
   const messages={missing:'Lyrics are not available for this track.',instrumental:'This track is instrumental.',error:'Lyrics temporarily unavailable. Try reopening Lyrics.',unavailable:'Lyrics are not available for this playback.'};
@@ -786,7 +798,7 @@ function showLyrics(data){
   list.replaceChildren();list.scrollTop=0;
   const synced=data.status==='synced';
   list.dataset.synced=String(synced);
-  const rows=Array.isArray(data.lines)?data.lines.slice(0,500).filter(row=>row&&typeof row.text==='string'&&(!synced||Number.isFinite(row.ms))):[];
+  const rows=usableLyricsRows(data);
   if(!rows.length){lyricsStatus(messages.missing);return}
   const fragment=document.createDocumentFragment();
   lyricsRows=rows.map(row=>{const el=document.createElement('p');el.className='lyrics-line';el.textContent=row.text;fragment.append(el);return el});
@@ -794,8 +806,9 @@ function showLyrics(data){
   $('lyricsSource').textContent=synced?'Lyrics · LRCLIB':'Unsynced lyrics · LRCLIB';
   if(synced)updateLyricsHighlight();
 }
-async function requestLyrics(key,generation,attempt=0){
-  if(generation!==lyricsGeneration||!lyricsOpen||document.hidden||active!=='spotify')return;
+async function requestLyrics(key,generation,attempt=0,automatic=false){
+  if(generation!==lyricsGeneration||document.hidden||active!=='spotify'||spotifyBrowserOpen)return;
+  if(automatic?lyricsOpen||prefs.spotifyAutoLyrics!=='on'||lyricsTrackKey(live.state)!==key:!lyricsOpen)return;
   const controller=new AbortController();lyricsAbort=controller;
   const timeout=setTimeout(()=>controller.abort(),8000);
   try{
@@ -804,18 +817,30 @@ async function requestLyrics(key,generation,attempt=0){
     const data=await response.json();
     if(generation!==lyricsGeneration||key!==lyricsKey)return;
     if(data.status==='pending'||data.trackKey!==key){
-      if(attempt<14)lyricsRetry=setTimeout(()=>requestLyrics(key,generation,attempt+1),1000);
-      else lyricsStatus('Lyrics unavailable. Try reopening Lyrics.');
+      if(attempt<14)lyricsRetry=setTimeout(()=>requestLyrics(key,generation,attempt+1,automatic),1000);
+      else if(!automatic)lyricsStatus('Lyrics unavailable. Try reopening Lyrics.');
+    }else if(automatic){
+      if(usableLyricsRows(data).length&&lyricsTrackKey(live.state)===key){autoLyricsReady=data;syncLyricsView(live.state)}
     }else showLyrics(data);
-  }catch{if(generation===lyricsGeneration)lyricsStatus('Lyrics temporarily unavailable. Try reopening Lyrics.')}
+  }catch{if(!automatic&&generation===lyricsGeneration)lyricsStatus('Lyrics temporarily unavailable. Try reopening Lyrics.')}
   finally{clearTimeout(timeout);if(lyricsAbort===controller)lyricsAbort=null}
 }
 function syncLyricsView(s){
-  if(!lyricsOpen||document.hidden||active!=='spotify')return;
+  if(document.hidden||active!=='spotify'||spotifyBrowserOpen)return;
+  const key=lyricsTrackKey(s);
+  if(key&&autoLyricsSuppressed&&key!==autoLyricsSuppressed)autoLyricsSuppressed=null;
+  // Only the automatically opened view is automatically dismissed on a new/unavailable track.
+  if(lyricsOpen&&autoLyricsOwned&&(prefs.spotifyAutoLyrics!=='on'||!key||key!==lyricsKey))setLyricsOpen(false);
+  if(!lyricsOpen){
+    if(lyricsKey&&(key!==lyricsKey||prefs.spotifyAutoLyrics!=='on'))resetLyrics();
+    if(!canAutoLyrics(s,key))return;
+    if(autoLyricsReady&&lyricsKey===key){setLyricsOpen(true,autoLyricsReady);return}
+    if(key!==lyricsKey){resetLyrics();lyricsKey=key;requestLyrics(key,lyricsGeneration,0,true)}
+    return;
+  }
   const title=$('lyricsTitle'),artist=$('lyricsArtist');
   if(title&&title.textContent!==(s?.title||'No music playing'))title.textContent=s?.title||'No music playing';
   if(artist&&artist.textContent!==(s?.artist||''))artist.textContent=s?.artist||'';
-  const key=liveEnabled&&!pcSelected&&s?.connected&&!s.error&&!s.inactive&&s.uri&&s.trackKey?s.trackKey:null;
   if(!key){if(lyricsKey!==null||!$('lyricsList')?.firstChild){resetLyrics();lyricsStatus(pcSelected?'Lyrics are available in Wi-Fi and Echo modes.':!liveEnabled?'Connect Spotify to see lyrics.':'Start a Spotify track to see lyrics.')}return}
   if(key===lyricsKey)return;
   resetLyrics();lyricsKey=key;$('lyricsSource').textContent='Lyrics · LRCLIB';lyricsStatus('Finding lyrics…');requestLyrics(key,lyricsGeneration);
@@ -825,18 +850,18 @@ function placeLyricsArtwork(layout,panel,album,open){
   if(open)panel.querySelector('.lyrics-footer').prepend(album);
   else layout.prepend(album);
 }
-function setLyricsOpen(open){
+function setLyricsOpen(open,automaticData=null){
   if(open)setQueueOpen(false);
-  resetLyrics();lyricsOpen=!!open;
+  resetLyrics();lyricsOpen=!!open;autoLyricsOwned=!!(open&&automaticData);
   const layout=$('spotifyLayout'),button=$('lyricsToggle'),panel=$('lyricsPanel');
-  if(!layout||!button||!panel){lyricsOpen=false;return}
+  if(!layout||!button||!panel){lyricsOpen=false;autoLyricsOwned=false;return}
   placeLyricsArtwork(layout,panel,$('album'),lyricsOpen);
   layout.dataset.lyrics=String(lyricsOpen);panel.hidden=!lyricsOpen;
   button.textContent=lyricsOpen?'Player':'Lyrics';button.setAttribute('aria-pressed',String(lyricsOpen));
-  if(lyricsOpen){$('lyricsSource').textContent='Lyrics · LRCLIB';syncLyricsView(pcSelected?pcState:liveEnabled?live.state:null)}
+  if(lyricsOpen){$('lyricsSource').textContent='Lyrics · LRCLIB';if(autoLyricsOwned){lyricsKey=lyricsTrackKey(live.state);$('lyricsTitle').textContent=live.state.title||'No music playing';$('lyricsArtist').textContent=live.state.artist||'';showLyrics(automaticData)}else syncLyricsView(pcSelected?pcState:liveEnabled?live.state:null)}
   else updateLiveProgress();
 }
-page.addEventListener('click',e=>{if(e.target.closest('#lyricsToggle'))setLyricsOpen(!lyricsOpen)});
+page.addEventListener('click',e=>{if(e.target.closest('#lyricsToggle')){if(lyricsOpen)autoLyricsSuppressed=lyricsTrackKey(live.state);setLyricsOpen(!lyricsOpen)}});
 
 /* Stage 3: lightweight Spotify browsing shell. The full player stays mounted
    for existing state/palette updates, but its workspace is hidden while browsing. */
@@ -1696,7 +1721,7 @@ function syncSpotifyMini(){
 }
 function openSpotifyBrowser(){
   if(active!=='spotify'||spotifyBrowserOpen||!$('spotifyWorkspace'))return;
-  if(queueOpen)setQueueOpen(false);if(lyricsOpen)setLyricsOpen(false);
+  if(queueOpen)setQueueOpen(false);if(lyricsOpen)setLyricsOpen(false);else resetLyrics();
   closeThemedSelect(false);
   spotifyBrowserOpen=true;screen.dataset.spotifyBrowser='true';
   $('spotifyWorkspace').hidden=true;$('lyricsToggle').hidden=true;
@@ -1760,7 +1785,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){clearTimeout(spotifyMiniTimer);spotifyMiniTimer=null;spotifyMiniGesture=null}
   else if(!$('spotifyMini')?.hidden)showSpotifyMini();
 });
-function renderSpotify(){closeSpotifyBrowser(false);resetQueue();queueOpen=false;resetLyrics();lyricsOpen=false;page.innerHTML='<header class="spotify-header"><button id="spotifyBrowserToggle" type="button" aria-label="Browse Spotify" aria-expanded="false">SPOTIFY</button><div class="spotify-header-actions"><button id="lyricsToggle" type="button" aria-pressed="false">Lyrics</button><select id="playMode" data-mode aria-label="Playback mode">'+modeOptions()+'</select></div></header><div class="spotify-workspace" id="spotifyWorkspace" data-queue="false"><div class="spotify-layout" id="spotifyLayout" data-lyrics="false"><div class="album" id="album"></div><section class="player"><div class="song"><small id="playStatus"></small><div class="song-title-row"><h1 id="songTitle"></h1><button id="saveSong" data-music="save" aria-label="Save sample song"></button></div><div id="songArtist"></div></div><div class="timeline"><input id="seek" type="range" min="0" step="1" aria-label="Seek track"><div class="times"><span id="elapsed"></span><span id="duration"></span></div></div><div class="transport"><button data-music="shuffle" aria-label="Shuffle" id="shuffle">'+transportIcon('shuffle')+'</button><button data-music="previous" aria-label="Previous">'+transportIcon('previous')+'</button><button class="play" id="playToggle" data-music="toggle" aria-label="Pause"></button><button data-music="next" aria-label="Next">'+transportIcon('next')+'</button><button data-music="repeat" aria-label="Repeat" id="repeat">'+transportIcon('repeat')+'<small id="repeatOne" hidden>1</small></button></div><div class="player-bottom"><button id="deviceSelect" data-open="devices" aria-label="Select playback device">'+playbackDeviceIcon+'<span id="deviceLabel"></span>'+dropdownChevron+'</button><button id="queueToggle" type="button" aria-label="Queue" aria-controls="queuePanel" aria-expanded="false" aria-pressed="false" '+(!liveEnabled?'disabled':'')+'><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h11"/></svg></button></div><p class="live-error" id="liveError" role="status"></p></section><section id="lyricsPanel" class="lyrics-panel" hidden><div id="lyricsList" class="lyrics-list" aria-label="Song lyrics" tabindex="0"></div><footer class="lyrics-footer"><div class="lyrics-track"><strong id="lyricsTitle"></strong><span id="lyricsArtist"></span></div><small id="lyricsSource">Lyrics · LRCLIB</small></footer></section></div><aside id="queuePanel" class="spotify-queue" aria-label="Playback queue" hidden><header><strong>Queue</strong><button id="queueClose" type="button" aria-label="Close queue">×</button></header><p id="queueJumpStatus" role="status" hidden></p><div id="queueList" class="queue-list" tabindex="0"></div></aside></div>';if(liveEnabled)renderLiveState();else updateSpotify()}
+function renderSpotify(){closeSpotifyBrowser(false);resetQueue();queueOpen=false;resetLyrics();lyricsOpen=false;autoLyricsOwned=false;page.innerHTML='<header class="spotify-header"><button id="spotifyBrowserToggle" type="button" aria-label="Browse Spotify" aria-expanded="false">SPOTIFY</button><div class="spotify-header-actions"><button id="lyricsToggle" type="button" aria-pressed="false">Lyrics</button><select id="playMode" data-mode aria-label="Playback mode">'+modeOptions()+'</select></div></header><div class="spotify-workspace" id="spotifyWorkspace" data-queue="false"><div class="spotify-layout" id="spotifyLayout" data-lyrics="false"><div class="album" id="album"></div><section class="player"><div class="song"><small id="playStatus"></small><div class="song-title-row"><h1 id="songTitle"></h1><button id="saveSong" data-music="save" aria-label="Save sample song"></button></div><div id="songArtist"></div></div><div class="timeline"><input id="seek" type="range" min="0" step="1" aria-label="Seek track"><div class="times"><span id="elapsed"></span><span id="duration"></span></div></div><div class="transport"><button data-music="shuffle" aria-label="Shuffle" id="shuffle">'+transportIcon('shuffle')+'</button><button data-music="previous" aria-label="Previous">'+transportIcon('previous')+'</button><button class="play" id="playToggle" data-music="toggle" aria-label="Pause"></button><button data-music="next" aria-label="Next">'+transportIcon('next')+'</button><button data-music="repeat" aria-label="Repeat" id="repeat">'+transportIcon('repeat')+'<small id="repeatOne" hidden>1</small></button></div><div class="player-bottom"><button id="deviceSelect" data-open="devices" aria-label="Select playback device">'+playbackDeviceIcon+'<span id="deviceLabel"></span>'+dropdownChevron+'</button><button id="queueToggle" type="button" aria-label="Queue" aria-controls="queuePanel" aria-expanded="false" aria-pressed="false" '+(!liveEnabled?'disabled':'')+'><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h11"/></svg></button></div><p class="live-error" id="liveError" role="status"></p></section><section id="lyricsPanel" class="lyrics-panel" hidden><div id="lyricsList" class="lyrics-list" aria-label="Song lyrics" tabindex="0"></div><footer class="lyrics-footer"><div class="lyrics-track"><strong id="lyricsTitle"></strong><span id="lyricsArtist"></span></div><small id="lyricsSource">Lyrics · LRCLIB</small></footer></section></div><aside id="queuePanel" class="spotify-queue" aria-label="Playback queue" hidden><header><strong>Queue</strong><button id="queueClose" type="button" aria-label="Close queue">×</button></header><p id="queueJumpStatus" role="status" hidden></p><div id="queueList" class="queue-list" tabindex="0"></div></aside></div>';if(liveEnabled)renderLiveState();else updateSpotify()}
 let drawnTrack=-1, drawnAlbum=null;
 function updateSpotify(){syncSpotifyMini();const t=music.tracks[playback.index],album=$('album');if(!album)return;if(drawnTrack!==playback.index||drawnAlbum!==album){album.innerHTML=artwork(t);drawnTrack=playback.index;drawnAlbum=album;screen.style.setProperty('--album-color',t.colors[0]);screen.style.setProperty('--album-dark',t.colors[2]);$('songTitle').textContent=t.title;$('songArtist').textContent=t.artist;}const put=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v};put('playStatus',playback.playing?'PLAYING · SAMPLE':'PAUSED · SAMPLE');put('elapsed',music.time(playback.position));put('duration',music.time(t.duration));const seek=$('seek');seek.max=t.duration;if(document.activeElement!==seek||!seeking)seek.value=playback.position;seek.style.setProperty('--progress',100*playback.position/t.duration+'%');const p=$('playToggle'),pLabel=playback.playing?'Pause':'Play';if(p.getAttribute('aria-label')!==pLabel||!p.firstChild){p.innerHTML=transportIcon(playback.playing?'pause':'play');p.setAttribute('aria-label',pLabel)}$('shuffle').setAttribute('aria-pressed',String(playback.shuffle));$('repeat').setAttribute('aria-pressed',String(playback.repeat!=='off'));$('repeat').setAttribute('aria-label','Repeat: '+playback.repeat);$('repeatOne').hidden=playback.repeat!=='one';const saved=playback.saved.includes(playback.index),s=$('saveSong'),label=saved?'Remove saved sample song':'Save sample song';if(s.getAttribute('aria-label')!==label||!s.firstChild){s.innerHTML=transportIcon(saved?'saved':'save');s.setAttribute('aria-label',label)}s.setAttribute('aria-pressed',String(saved));put('deviceLabel',playback.device);$('playMode').value=playback.mode;syncThemedSelects()}
 let seeking=false;
@@ -2140,7 +2165,7 @@ const themedSelectObserver=new MutationObserver(records=>{
 });
 themedSelectObserver.observe(screen,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','selected']});
 apply();renderPage();syncThemedSelects();setRail(true);
-document.addEventListener('visibilitychange',()=>{screen.dataset.homeVisible=String(!document.hidden);if(!document.hidden){clock();queueHomeMarquees();updateNightMode();if(liveEnabled)live.refresh(true);if(pcSelected)refreshPC()}else closeThemedSelect(false);if(document.hidden)resetLyrics();else if(lyricsOpen)syncLyricsView(pcSelected?pcState:live.state);syncLiveProgressTimer();if(document.hidden&&queueOpen)setQueueOpen(false)});
+document.addEventListener('visibilitychange',()=>{screen.dataset.homeVisible=String(!document.hidden);if(!document.hidden){clock();queueHomeMarquees();updateNightMode();if(liveEnabled)live.refresh(true);if(pcSelected)refreshPC()}else closeThemedSelect(false);if(document.hidden){if(autoLyricsOwned)setLyricsOpen(false);if(document.hidden)resetLyrics()}else syncLyricsView(pcSelected?pcState:live.state);syncLiveProgressTimer();if(document.hidden&&queueOpen)setQueueOpen(false)});
 if(liveEnabled){$('demo').textContent=document.documentElement.dataset.deviceGateway==='1'?'':'LOCAL TEST · SECONDARY DISPLAY';screen.style.setProperty('--album-color','#40434c');screen.style.setProperty('--album-dark','#15171a');live.onChange=renderLiveState;live.refresh();setInterval(()=>{if(document.hidden||!(nativeVolumeRouting||['spotify','home','system'].includes(active)))return;const now=performance.now(),interval=active==='spotify'?2000:5000;if(now-lastSpotifyPoll>=interval){lastSpotifyPoll=now;live.refresh()}},1000);setInterval(()=>{if(pcSelected&&['spotify','home'].includes(active))refreshPC()},2000)}
 setInterval(()=>{if(active==='calendar'&&!document.hidden)refreshCalendar();if(active==='system'&&!document.hidden)refreshSystem()},5000);
 setInterval(()=>{clock();updateNightMode();if(active==='calendar'&&calendarToday!==calendarKey(new Date()))renderCalendar();if(!liveEnabled){playback=music.reduce(playback,'tick');if(active==='spotify'&&!overlay)updateSpotify();else if(active==='home'&&!document.hidden)updateHomeSampleSpotify()}},1000);

@@ -1,5 +1,13 @@
 # New conversation handoff
 
+## Latest checkpoint — Auto Lyrics (2026-12-01)
+
+User confirmed all 12 prior physical regression checklist items work. No explicit fresh Python count was supplied, so 156 remains expected, not confirmed; Node tests remain pending. Latest change is optional Auto Lyrics, default Off, in Settings > Spotify and Spotify quick settings. Full Player only; existing LRCLIB lookup must return usable matching lyrics before automatic opening. Missing/instrumental/error tracks stay on Player. Returning manually to Player suppresses automatic reopen for that track. Automatic view returns to Player on track change before checking availability. Manual lyrics still work. No new scopes/API/APK/backend changes.
+
+Next: on Pi `git pull --ff-only origin echo-show/prototype` in existing checkout, refresh Echo display. If previous full Python suite has not been run, run it; no service restart required solely for Auto Lyrics. Enable Auto Lyrics and verify available/missing tracks, manual override until track change, no interruption of browser/queue/overlays, preference persistence, Off and normal manual lyrics. JS syntax and 29 isolated assertions passed; physical and full Node tests pending. Resume Stage 8 only after feature acceptance.
+
+The previous checkpoint below is historical; its physical checklist is now user-confirmed.
+
 ## Current checkpoint — 2026-12-01, 18:45 UK time
 
 **Active branch: `echo-show/prototype` (application baseline `c5a90d4`).** The main branch remains the earlier design/mechanical baseline; do not switch to main for Echo deployment. This checkpoint supersedes pre-arrival and design-only status statements below. The historical notes are retained for provenance.

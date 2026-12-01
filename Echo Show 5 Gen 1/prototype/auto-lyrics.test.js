@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'app.js'),'utf8');
+const helper=new Function(source.slice(source.indexOf('function usableLyricsRows('),source.indexOf('function lyricsTrackKey('))+';return {usableLyricsRows,autoLyricsEligible}')();
+const good={enabled:true,visible:true,browser:false,blocked:false,playing:true,pending:false,key:'track-a',suppressed:null};
+assert.equal(helper.autoLyricsEligible(good),true);
+for(const overrides of [{enabled:false},{visible:false},{browser:true},{blocked:true},{playing:false},{pending:true},{key:null},{suppressed:'track-a'}])assert.equal(helper.autoLyricsEligible({...good,...overrides}),false);
+assert.equal(helper.autoLyricsEligible({...good,key:'track-b',suppressed:'track-a'}),true);
+for(const status of ['missing','instrumental','error','unavailable','pending'])assert.deepEqual(helper.usableLyricsRows({status,lines:[{text:'synthetic'}]}),[]);
+assert.deepEqual(helper.usableLyricsRows({status:'synced',lines:[{text:'synthetic',ms:100},{text:' ' ,ms:200},{text:'missing timestamp'}]}),[{text:'synthetic',ms:100}]);
+assert.deepEqual(helper.usableLyricsRows({status:'plain',lines:[{text:'synthetic'},{text:''}]}),[{text:'synthetic'}]);
+assert.equal(helper.usableLyricsRows({status:'plain',lines:Array.from({length:600},()=>({text:'test'}))}).length,500);
+for(const guard of ["spotifyAutoLyrics:'off'","spotifyAutoLyrics:['off','on']","selectRow('Auto Lyrics','spotifyAutoLyrics'","if(autoLyricsReady&&lyricsKey===key)","lyricsTrackKey(live.state)===key","autoLyricsSuppressed=lyricsTrackKey(live.state)","key!==lyricsKey))setLyricsOpen(false)","overlay||themedSelectOpen||queueOpen||playlistPanel","requestLyrics(key,lyricsGeneration,0,true)","if(key!==lyricsKey){resetLyrics();lyricsKey=key;","if(lyricsOpen)setLyricsOpen(false);else resetLyrics()"])assert.ok(source.includes(guard),guard);
+console.log('Auto Lyrics eligibility, available rows, preference and lifecycle guards passed');

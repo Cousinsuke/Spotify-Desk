@@ -1,5 +1,11 @@
 # Echo Show 5 Gen 1 changelog
 
+## 2026-12-01 — Auto Lyrics (opt-in)
+
+User confirmed all previous Echo physical regression checklist items worked (queue, browser, gestures, mini-player, pins, keyboard, controls). No new Python count or Node run supplied; last explicitly reported Python result remains 154/154 before queue changes. User requested automatically opening lyrics only when available, manual return to Player, and an on/off preference.
+
+Settings > Spotify and Spotify quick settings now include Auto Lyrics (Off default, On). On the full Player in Wi-Fi/Echo mode, while a track is playing, the existing current-track lyrics endpoint is queried once per visible track visit, with its existing bounded pending retries and server cache. Only a matching track with usable synced or plain lines opens automatically. Missing/instrumental/error/empty/mismatched responses leave Player visible. Automatically opened lyrics close when track changes or becomes unavailable, then the new track is checked; manual Player return suppresses automatic reopening for that song until a different track. Manually opening Lyrics remains supported even when disabled. Automatic switching is blocked while browsing, on other pages, with queue/overlays/selects/playlist panel open, during pending playback commands, in PC/sample mode, or when hidden. Disabling Auto Lyrics closes only an automatically opened view. No new endpoint, Spotify scopes, persistent lyrics cache, APK change or service restart needed for this frontend-only increment. Opting in sends current track metadata to LRCLIB via the existing Pi service automatically; no credentials or user identifiers sent. JS syntax and 29 isolated assertions passed in JS runtime; full Node/browser/physical tests not run. Pull and reload; test Off/On persistence, available/missing/instrumental tracks, next track, manual override, paused playback, queue/browser protection and normal manual lyrics.
+
 ## 2026-12-01 — Current deployment checkpoint and Spotify browser polish
 
 - Repository audit: all 11 Markdown files on `echo-show/prototype` inspected; top-level pre-arrival handoff/changelog/roadmap were behind the implementation, now explicitly historical. Active code baseline `c5a90d4`; original main/CAD and application code unchanged by this documentation update.

@@ -1,5 +1,12 @@
 # Validation checklist and roadmap
 
+## Latest validation — 2026-12-01
+
+- [x] User confirmed all 12 prior physical Spotify regression checks work.
+- [ ] Confirm latest Python suite count (not supplied); full Node suite outstanding.
+- [ ] Auto Lyrics physical checks: default Off, On persistence, matching lyrics only, missing/instrumental, manual override until next song, queue/browser/overlay protection, Off and manual mode. JS syntax and isolated source/helper assertions passed.
+
+
 ## Current validation checkpoint — 2026-12-01
 
 The checklist below records the original design gates, not today's deployment status. Current evidence and next action are in [CHATGPT-HANDOFF.md](CHATGPT-HANDOFF.md) and [prototype/README.md](prototype/README.md). Do not restart from pre-arrival.
