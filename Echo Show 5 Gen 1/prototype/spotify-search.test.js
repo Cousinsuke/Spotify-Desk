@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const js=fs.readFileSync(path.join(__dirname,'app.js'),'utf8');
+new Function(js);
+const start=js.indexOf('function spotifySearchQuery('),end=js.indexOf('function spotifySearchKeyboard(',start);
+const pure=new Function(js.slice(start,end)+'return {spotifySearchQuery,spotifySearchEdit}')();
+for(const [v,expected] of [['  drum bass  ','drum bass'],['',''],[null,''],['x'.repeat(101),'x'.repeat(100)]])assert.equal(pure.spotifySearchQuery(v),expected);
+for(const [v,s,e,k,expected,caret] of [['abc',3,3,'backspace','ab',2],['abc',1,2,'x','axc',2],['abc',0,0,'backspace','abc',0],['abc',3,3,'clear','',0],['a😀',3,3,'backspace','a',1],['x'.repeat(100),100,100,'z','x'.repeat(100),100]])assert.deepEqual(pure.spotifySearchEdit(v,s,e,k),{value:expected,caret});
+for(const part of ["if(id==='search')openSpotifySearch(body)","stopSpotifyHome();stopSpotifySearch();spotifyBrowserTab=id","new URLSearchParams({q})","live.command('play_track',row.uri)","img.loading='lazy'","if(!spotifySearchCurrent(generation))return","renderSpotifySearchResults()"])assert.ok(js.includes(part),part);
+console.log('Spotify search: 17 checks passed');

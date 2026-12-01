@@ -646,3 +646,22 @@ html[data-device-gateway="1"] #demo{display:none}
 .spotify-home-pin[aria-pressed=true]{color:#1ed760}
 .spotify-home-message{grid-column:1/-1;font-size:14px!important;margin:5px 0}
 @media(max-width:840px){.spotify-home-track-list{grid-template-columns:repeat(2,minmax(0,1fr))}.spotify-home-art{width:36px;height:36px}.spotify-home-pin{width:30px}}
+
+/* Stage 5: touchscreen search and bounded result grid. */
+.spotify-search-heading h1{margin:0 0 8px}
+.spotify-search-form{display:flex;align-items:center;gap:5px;margin-bottom:8px}
+.spotify-search-form input{flex:1;min-width:0;width:0;height:40px;border:1px solid #ffffff35;border-radius:9px;padding:7px 10px;background:#11161dc9;color:#fff}
+.spotify-search-form button{min-height:40px;flex:none;padding:6px 10px;font-size:13px;background:#ffffff16;border-color:#ffffff30}
+.spotify-search-filters{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px}
+.spotify-search-filters button{min-height:32px;padding:5px 10px;font-size:12px;border-radius:16px;background:#ffffff12;border-color:#ffffff25}
+.spotify-search-filters button[aria-pressed=true]{background:#1ed760;color:#07190d;border-color:#1ed760}
+.spotify-search-keyboard{display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:10px;background:#10161dc0}
+.spotify-search-key-row{display:flex;justify-content:center;gap:4px}
+.spotify-search-key-row button{flex:1 1 0;min-width:0;min-height:34px;padding:3px 0;font-size:16px;border-radius:6px;background:#ffffff18;border-color:#ffffff22}
+.spotify-search-key-row button[aria-pressed=true],.spotify-search-key-row button[data-search-key=submit]{background:#1ed760;color:#082010}
+.spotify-search-special button{font-size:13px;flex:1}
+.spotify-search-special button[data-search-key=space]{flex:3}
+#spotifySearchDevice,#spotifySearchStatus{font-size:12px;margin:6px 0}
+.spotify-search-result{display:flex;align-items:center;min-width:0;gap:7px;text-align:left;border:0;border-radius:9px;background:#ffffff0c;padding:6px}
+.spotify-search-result:not(button){opacity:.9}
+@media(max-width:840px){.spotify-search-form button{padding:5px 7px}.spotify-search-key-row{gap:3px}.spotify-search-key-row button{min-height:31px;font-size:14px}.spotify-search-special button{font-size:12px}}

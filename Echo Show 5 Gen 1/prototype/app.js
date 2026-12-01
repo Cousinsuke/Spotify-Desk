@@ -788,7 +788,7 @@ function spotifyMiniDelay(value){return ['5','10','20','30','60'].includes(value
 function spotifyMiniSwipe(dx,dy){return dy < -38&&Math.abs(dy)>Math.abs(dx)*1.4}
 function spotifyBrowserIcon(id){return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+spotifyBrowseIcons[id]+'</svg>'}
 function closeSpotifyBrowser(restore=true){
-  stopSpotifyHome();
+  stopSpotifyHome();stopSpotifySearch();
   clearTimeout(spotifyMiniTimer);spotifyMiniTimer=null;spotifyMiniGesture=null;
   spotifyBrowserOpen=false;
   $('spotifyBrowser')?.remove();
@@ -914,9 +914,143 @@ document.addEventListener('visibilitychange',()=>{
   if(!spotifyBrowserOpen||spotifyBrowserTab!=='home')return;
   if(document.hidden)stopSpotifyHome();else if($('spotifyHomeRows'))loadSpotifyHome();
 });
+// Search: a single submitted query, local category filters and bounded results.
+const spotifySearchKinds={all:'All',track:'Songs',artist:'Artists',album:'Albums',playlist:'Playlists'};
+let spotifySearchGeneration=0,spotifySearchAbort=null,spotifySearchRows=null,spotifySearchFilter='all',spotifySearchBusy=false,spotifySearchShift=false,spotifySearchNumbers=false;
+function stopSpotifySearch(){
+  spotifySearchGeneration++;spotifySearchAbort?.abort();spotifySearchAbort=null;
+  spotifySearchRows=null;
+}
+function spotifySearchCurrent(g){
+  return g===spotifySearchGeneration&&spotifyBrowserOpen&&spotifyBrowserTab==='search'&&!document.hidden&&!!$('spotifySearchResults');
+}
+function spotifySearchQuery(value){return typeof value==='string'?value.trim().slice(0,100):''}
+function spotifySearchEdit(value,start,end,key){
+  if(key==='clear')return {value:'',caret:0};
+  if(key==='backspace'){
+    const n=start===end?Math.max(0,start-(Array.from(value.slice(0,start)).pop()?.length||0)):start;
+    return {value:value.slice(0,n)+value.slice(end),caret:n};
+  }
+  const insert=key.slice(0,Math.max(0,100-(value.length-(end-start))));
+  return {value:value.slice(0,start)+insert+value.slice(end),caret:start+insert.length};
+}
+function spotifySearchKeyboard(show){
+  const keyboard=$('spotifySearchKeyboard'),toggle=$('spotifySearchKeyboardToggle');
+  if(!keyboard||!toggle)return;
+  keyboard.hidden=!show;toggle.setAttribute('aria-expanded',String(show));
+  if(show)renderSpotifySearchKeys();
+}
+function renderSpotifySearchKeys(){
+  const keyboard=$('spotifySearchKeyboard');if(!keyboard)return;
+  keyboard.replaceChildren();
+  const rows=spotifySearchNumbers?['1234567890','@#$%&-+()','!?.:,/']:['qwertyuiop','asdfghjkl','zxcvbnm'];
+  for(const letters of rows){
+    const line=document.createElement('div');line.className='spotify-search-key-row';
+    for(const character of letters){
+      const key=spotifySearchShift&&!spotifySearchNumbers?character.toUpperCase():character;
+      const button=document.createElement('button');button.type='button';button.textContent=key;button.dataset.searchKey=key;line.append(button);
+    }
+    keyboard.append(line);
+  }
+  const line=document.createElement('div');line.className='spotify-search-key-row spotify-search-special';
+  for(const [key,label] of [['shift','⇧'],['numbers',spotifySearchNumbers?'ABC':'123'],['space','Space'],['backspace','⌫'],['submit','Search']]){
+    const b=document.createElement('button');b.type='button';b.dataset.searchKey=key;b.textContent=label;
+    b.setAttribute('aria-label',({shift:'Shift',numbers:'Toggle letters and numbers',space:'Space',backspace:'Backspace',submit:'Search'})[key]);
+    if(key==='shift'){b.disabled=spotifySearchNumbers;b.setAttribute('aria-pressed',String(spotifySearchShift))}
+    line.append(b);
+  }
+  keyboard.append(line);
+}
+function syncSpotifySearchControls(){
+  const root=$('spotifySearchResults');if(!root)return;
+  const allowed=liveEnabled&&spotifyHomeCanPlay(live.state,pcSelected,live.pending||spotifySearchBusy||spotifyHomeBusy);
+  for(const b of root.querySelectorAll('[data-search-play]'))b.disabled=!allowed;
+  const status=$('spotifySearchDevice');if(status)status.textContent=allowed?'Playback: '+(live.state.device||'Spotify Connect'):pcSelected?'Switch to Wi-Fi or Echo to play songs.':'Select an active Spotify Connect device to play songs.';
+}
+function renderSpotifySearchResults(){
+  const root=$('spotifySearchResults');if(!root||!spotifySearchRows)return;
+  root.replaceChildren();let total=0;
+  for(const kind of Object.keys(spotifySearchKinds).slice(1)){
+    if(spotifySearchFilter!=='all'&&spotifySearchFilter!==kind)continue;
+    const rows=spotifySearchRows[kind]||[];if(!rows.length)continue;
+    const section=document.createElement('section');section.className='spotify-home-section';
+    const heading=document.createElement('h2');heading.textContent=spotifySearchKinds[kind];section.append(heading);
+    const list=document.createElement('div');list.className='spotify-home-track-list spotify-search-list';
+    for(const row of rows.slice(0,10)){
+      if(!row||typeof row.title!=='string'||typeof row.uri!=='string'||row.kind!==kind||!new RegExp('^spotify:'+kind+':[A-Za-z0-9]{22}$').test(row.uri))continue;
+      const card=document.createElement(kind==='track'?'button':'div');card.className='spotify-search-result';
+      if(kind==='track'){card.type='button';card.dataset.searchPlay=row.uri;card.setAttribute('aria-label','Play '+row.title)}
+      const art=document.createElement('span');art.className='spotify-home-art';art.innerHTML=icon('spotify');
+      const url=window.EchoAlbumPalette.approvedUrl(row.art);
+      if(url){const img=document.createElement('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{if(art.isConnected)art.innerHTML=icon('spotify')};img.src=url;art.replaceChildren(img)}
+      const meta=document.createElement('span');meta.className='spotify-home-meta';
+      const title=document.createElement('strong'),sub=document.createElement('small');title.textContent=row.title;sub.textContent=(typeof row.artist==='string'&&row.artist)||({artist:'Artist',album:'Album',playlist:'Playlist',track:'Song'})[kind];meta.append(title,sub);card.append(art,meta);
+      if(kind==='track')card.addEventListener('click',async()=>{
+        if(card.disabled||document.hidden||overlay||themedSelectOpen||!spotifyHomeCanPlay(live.state,pcSelected,live.pending||spotifySearchBusy||spotifyHomeBusy))return;
+        const generation=spotifySearchGeneration;spotifySearchBusy=true;syncSpotifySearchControls();$('spotifySearchStatus').textContent='Starting song…';
+        let result;try{result=await live.command('play_track',row.uri)}finally{spotifySearchBusy=false;syncSpotifySearchControls()}
+        if(!spotifySearchCurrent(generation))return;
+        if(result?.ok===true)closeSpotifyBrowser();else $('spotifySearchStatus').textContent=live.message||'Could not start song.';
+      });
+      list.append(card);total++;
+    }
+    if(list.children.length){section.append(list);root.append(section)}
+  }
+  if(!total)spotifyHomeMessage(root,'No matching results.');
+  $('spotifySearchStatus').textContent=total+' result'+(total===1?'':'s')+(spotifySearchFilter==='all'?' · select a category to filter':'');
+  syncSpotifySearchControls();
+}
+async function submitSpotifySearch(){
+  const field=$('spotifySearchInput'),status=$('spotifySearchStatus'),root=$('spotifySearchResults');
+  if(!field||!root||document.hidden||overlay||themedSelectOpen)return;
+  const q=spotifySearchQuery(field.value);
+  if(!q){status.textContent='Enter a search term.';return}
+  if(!liveEnabled){status.textContent='Connect Spotify to search.';return}
+  stopSpotifySearch();const generation=spotifySearchGeneration,controller=new AbortController();spotifySearchAbort=controller;
+  spotifySearchKeyboard(false);field.blur();status.textContent='Searching…';root.replaceChildren();
+  const timeout=setTimeout(()=>controller.abort(),14000);
+  try{
+    const r=await fetch('/api/spotify/search?'+new URLSearchParams({q}),{signal:controller.signal,cache:'no-store',credentials:'same-origin',headers:{'X-Desk-Preview':'1'}});
+    if(!r.ok)throw Error(r.status===429?'Spotify is rate limiting requests. Try again later.':'Search unavailable (HTTP '+r.status+').');
+    const data=await r.json();if(!data.results||typeof data.results!=='object')throw Error('Invalid search response.');
+    if(!spotifySearchCurrent(generation))return;
+    spotifySearchRows=Object.fromEntries(Object.keys(spotifySearchKinds).slice(1).map(k=>[k,Array.isArray(data.results[k])?data.results[k].slice(0,10):[]]));
+    renderSpotifySearchResults();
+  }catch(e){if(spotifySearchCurrent(generation))status.textContent=controller.signal.aborted?'Search timed out. Try again.':e.message||'Search failed.'}
+  finally{clearTimeout(timeout);if(spotifySearchAbort===controller)spotifySearchAbort=null}
+}
+function openSpotifySearch(body){
+  spotifySearchRows=null;spotifySearchFilter='all';spotifySearchShift=false;spotifySearchNumbers=false;
+  body.innerHTML='<div class="spotify-search-heading"><h1>Search</h1></div><form id="spotifySearchForm" class="spotify-search-form"><input id="spotifySearchInput" type="text" inputmode="none" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search Spotify" placeholder="What do you want to listen to?"><button id="spotifySearchClear" type="button" aria-label="Clear search">×</button><button id="spotifySearchKeyboardToggle" type="button" aria-label="Toggle keyboard" aria-expanded="true">⌨</button><button type="submit">Search</button></form><div id="spotifySearchFilters" class="spotify-search-filters" aria-label="Search categories"></div><div id="spotifySearchKeyboard" class="spotify-search-keyboard" aria-label="Touch keyboard"></div><p id="spotifySearchDevice"></p><p id="spotifySearchStatus" role="status">Search for songs, artists, albums or playlists.</p><div id="spotifySearchResults"></div>';
+  const field=$('spotifySearchInput'),keyboard=$('spotifySearchKeyboard'),filters=$('spotifySearchFilters');
+  for(const [kind,label] of Object.entries(spotifySearchKinds)){
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(kind==='all'));
+    b.addEventListener('click',()=>{spotifySearchFilter=kind;for(const other of filters.children)other.setAttribute('aria-pressed',String(other===b));renderSpotifySearchResults()});filters.append(b);
+  }
+  $('spotifySearchForm').addEventListener('submit',e=>{e.preventDefault();submitSpotifySearch()});
+  field.addEventListener('click',()=>spotifySearchKeyboard(true));
+  $('spotifySearchKeyboardToggle').addEventListener('click',()=>spotifySearchKeyboard(keyboard.hidden));
+  $('spotifySearchClear').addEventListener('click',()=>{stopSpotifySearch();field.value='';$('spotifySearchResults').replaceChildren();$('spotifySearchStatus').textContent='Enter a search term.';spotifySearchKeyboard(true)});
+  keyboard.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+  keyboard.addEventListener('click',e=>{
+    const key=e.target.closest('button')?.dataset.searchKey;if(!key)return;
+    if(key==='shift'){spotifySearchShift=!spotifySearchShift;renderSpotifySearchKeys();return}
+    if(key==='numbers'){spotifySearchNumbers=!spotifySearchNumbers;renderSpotifySearchKeys();return}
+    if(key==='submit'){submitSpotifySearch();return}
+    const edit=spotifySearchEdit(field.value,field.selectionStart??field.value.length,field.selectionEnd??field.value.length,key==='space'?' ':key);
+    field.value=edit.value;field.setSelectionRange(edit.caret,edit.caret);
+    if(spotifySearchShift&&key!=='backspace'){spotifySearchShift=false;renderSpotifySearchKeys()}
+  });
+  renderSpotifySearchKeys();syncSpotifySearchControls();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&spotifyBrowserOpen&&spotifyBrowserTab==='search'&&spotifySearchAbort){
+    stopSpotifySearch();if($('spotifySearchStatus'))$('spotifySearchStatus').textContent='Search interrupted. Submit again.';
+  }
+});
 function renderSpotifyBrowserTab(id){
   if(!spotifyBrowserOpen||!spotifyBrowserTabs.includes(id))return;
-  stopSpotifyHome();spotifyBrowserTab=id;
+  stopSpotifyHome();stopSpotifySearch();spotifyBrowserTab=id;
   for(const b of $('spotifyBrowser').querySelectorAll('[data-spotify-tab]')){
     if(b.dataset.spotifyTab===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   }
@@ -927,6 +1061,7 @@ function renderSpotifyBrowserTab(id){
   title.textContent=info[0];message.textContent=info[1];body.append(title,message);
   body.scrollTop=0;
   if(id==='home')openSpotifyHome(body);
+  if(id==='search')openSpotifySearch(body);
 }
 function scheduleSpotifyMini(){
   clearTimeout(spotifyMiniTimer);spotifyMiniTimer=null;
@@ -948,7 +1083,7 @@ function showSpotifyMini(){
 }
 function syncSpotifyMini(){
   if(!spotifyBrowserOpen||!$('spotifyMini'))return;
-  syncSpotifyHomeControls();
+  syncSpotifyHomeControls();syncSpotifySearchControls();
   const source=!liveEnabled?'sample':pcSelected?'pc':'spotify';
   const track=music.tracks[playback.index];
   const s=source==='sample'?{connected:true,title:track.title,artist:track.artist,playing:playback.playing}:source==='pc'?{...pcState,inactive:!pcState.hasPlayback}:live.state;
