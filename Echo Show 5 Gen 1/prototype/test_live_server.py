@@ -110,6 +110,38 @@ class LocalTests(unittest.TestCase):
             self.assertTrue(self.client.get(path,base_url=self.url,headers=self.headers).json["restricted"])
             self.assertEqual(self.client.get("/api/spotify/library?kind=liked&url=x",base_url=self.url,headers=self.headers).status_code,400)
 
+    def test_playlist_edit_fixed_writes(self):
+        s.token={"access_token":"synthetic"}
+        ident="A"*22;uri="spotify:track:"+"B"*22;path="/api/spotify/playlist-edit"
+        cases=[
+            ({"action":"create","name":"Test","description":"","public":False},("POST","/me/playlists"),{"name":"Test","description":"","public":False}),
+            ({"action":"details","id":ident,"name":"Changed","description":"x","public":True},("PUT","/playlists/"+ident),{"name":"Changed","description":"x","public":True}),
+            ({"action":"add","id":ident,"uri":uri},("POST","/playlists/"+ident+"/items"),{"uris":[uri]}),
+            ({"action":"remove","id":ident,"uri":uri,"snapshot":"abc"},("DELETE","/playlists/"+ident+"/items"),{"items":[{"uri":uri}],"snapshot_id":"abc"}),
+            ({"action":"reorder","id":ident,"start":1,"before":0,"snapshot":"abc"},("PUT","/playlists/"+ident+"/items"),{"range_start":1,"insert_before":0,"range_length":1,"snapshot_id":"abc"})]
+        with patch.object(s,"spotify") as upstream:
+            for data,args,body in cases:
+                r=self.client.post(path,base_url=self.url,headers=self.headers,json=data)
+                self.assertEqual(r.status_code,200)
+                upstream.assert_called_with(*args,body=body)
+            self.assertEqual(self.client.post(path,base_url=self.url,headers=self.headers,json={"action":"replace","id":ident,"uris":[]}).status_code,400)
+            self.assertEqual(upstream.call_count,len(cases))
+            upstream.side_effect=s.ApiError(403,"Denied")
+            self.assertEqual(self.client.post(path,base_url=self.url,headers=self.headers,json=cases[0][0]).status_code,403)
+
+    def test_playlist_info_and_liked(self):
+        s.token={"access_token":"synthetic"}
+        ident="A"*22;uri="spotify:track:"+"B"*22
+        with patch.object(s,"spotify",return_value={"name":"Test","description":"Desc","public":False,"snapshot_id":"abc","items":{}}) as upstream:
+            r=self.client.get("/api/spotify/playlist-info?id="+ident,base_url=self.url,headers=self.headers)
+            self.assertTrue(r.json["editable"])
+            self.assertEqual(r.json["snapshot"],"abc")
+            upstream.return_value={"name":"Other","snapshot_id":"abc"}
+            self.assertFalse(self.client.get("/api/spotify/playlist-info?id="+ident,base_url=self.url,headers=self.headers).json["editable"])
+            r=self.client.post("/api/spotify/playlist-edit",base_url=self.url,headers=self.headers,json={"action":"liked","uri":uri,"saved":True})
+            self.assertEqual(r.status_code,200)
+            upstream.assert_called_with("PUT","/me/library",{"uris":uri})
+
     def test_artist_releases_endpoint_specific_limit(self):
         s.token={"access_token":"synthetic"}
         ident="A"*22;uri="spotify:album:"+"B"*22

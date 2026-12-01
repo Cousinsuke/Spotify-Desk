@@ -608,6 +608,73 @@ def spotify_catalogue():
     next_offset=offset+page_size if more and offset+page_size<=10000 and (ident or kind!="artist") else None
     return jsonify(items=rows,nextOffset=next_offset,nextAfter=cursor,restricted=False)
 
+def playlist_edit_body(data):
+    if not isinstance(data,dict):raise ValueError("Invalid playlist request")
+    action=data.get("action")
+    fields={"create":{"action","name","description","public"},
+            "details":{"action","id","name","description","public"},
+            "add":{"action","id","uri"},
+            "remove":{"action","id","uri","snapshot"},
+            "reorder":{"action","id","start","before","snapshot"},
+            "liked":{"action","uri","saved"}}
+    if not isinstance(action,str) or action not in fields or set(data)!=fields[action]:
+        raise ValueError("Invalid playlist action")
+    if "id" in data and (not isinstance(data["id"],str) or not re.fullmatch(r"[A-Za-z0-9]{22}",data["id"])):
+        raise ValueError("Invalid playlist ID")
+    if "uri" in data and (not isinstance(data["uri"],str) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",data["uri"])):
+        raise ValueError("Invalid track URI")
+    if action in ("create","details"):
+        if not isinstance(data["name"],str) or not 1<=len(data["name"].strip())<=100 or not isinstance(data["description"],str) or len(data["description"])>250 or type(data["public"]) is not bool:
+            raise ValueError("Invalid playlist details")
+    if "snapshot" in data and (not isinstance(data["snapshot"],str) or not 1<=len(data["snapshot"])<=256 or not re.fullmatch(r"[A-Za-z0-9+/=_-]+",data["snapshot"])):
+        raise ValueError("Invalid playlist version")
+    if action=="reorder":
+        if any(type(data[k]) is not int or not 0<=data[k]<=10000 for k in ("start","before")) or data["before"] in (data["start"],data["start"]+1):
+            raise ValueError("Invalid reorder positions")
+    if action=="liked" and type(data["saved"]) is not bool:raise ValueError("Explicit liked state required")
+    return data
+
+def playlist_info_query(args):
+    ident=args.get("id","")
+    if set(args)!={"id"} or len(args.getlist("id"))!=1 or not re.fullmatch(r"[A-Za-z0-9]{22}",ident):
+        raise ValueError("Invalid playlist ID")
+    return {"id":ident}
+
+@app.get("/api/spotify/playlist-info")
+def playlist_info():
+    if request.remote_addr!=HOST:raise ApiError(403,"Local playlist request required.")
+    try:ident=playlist_info_query(request.args)["id"]
+    except ValueError:raise ApiError(400,"Invalid playlist ID.")
+    data=spotify("GET","/playlists/"+ident)
+    if not isinstance(data,dict):raise ApiError(502,"Invalid playlist response.")
+    snapshot=data.get("snapshot_id")
+    items=data.get("items")
+    # Access to items is a prerequisite, not a guarantee of write permission.
+    editable=isinstance(items,dict) and isinstance(snapshot,str) and bool(re.fullmatch(r"[A-Za-z0-9+/=_-]{1,256}",snapshot))
+    return jsonify(name=str(data.get("name") or "")[:100],description=(data.get("description") or "")[:250] if isinstance(data.get("description"),str) else "",
+                   public=data.get("public") if type(data.get("public")) is bool else None,
+                   snapshot=snapshot if editable else None,editable=editable)
+
+@app.post("/api/spotify/playlist-edit")
+def playlist_edit():
+    if request.remote_addr!=HOST or request.args:raise ApiError(403,"Local playlist request required.")
+    try:data=playlist_edit_body(request.get_json(silent=True))
+    except ValueError:raise ApiError(400,"Invalid playlist edit.")
+    action=data["action"]
+    if action=="liked":
+        spotify("PUT" if data["saved"] else "DELETE","/me/library",{"uris":data["uri"]})
+        saved_cache.pop(data["uri"],None)
+    elif action in ("create","details"):
+        body={"name":data["name"].strip(),"description":data["description"],"public":data["public"]}
+        if action=="create":spotify("POST","/me/playlists",body=body)
+        else:spotify("PUT","/playlists/"+data["id"],body=body)
+    else:
+        path="/playlists/"+data["id"]+"/items"
+        if action=="add":spotify("POST",path,body={"uris":[data["uri"]]})
+        elif action=="remove":spotify("DELETE",path,body={"items":[{"uri":data["uri"]}],"snapshot_id":data["snapshot"]})
+        elif action=="reorder":spotify("PUT",path,body={"range_start":data["start"],"insert_before":data["before"],"range_length":1,"snapshot_id":data["snapshot"]})
+    return jsonify(ok=True)
+
 @app.get("/api/spotify/state")
 def state():
     global last_snapshot,last_seen,resume_blocked,spotify_health

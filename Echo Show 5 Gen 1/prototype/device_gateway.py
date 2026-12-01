@@ -131,10 +131,11 @@ def config(state):
     return validate_network(data["bind"],data["network"])
 
 
-LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system"))
+LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system"))
 LIVE_POST="/api/spotify/command"
 PC_POST="/api/pc/command"
-POST_ROUTES=frozenset((LIVE_POST,PC_POST))
+PLAYLIST_POST="/api/spotify/playlist-edit"
+POST_ROUTES=frozenset((LIVE_POST,PC_POST,PLAYLIST_POST))
 LOCAL="http://127.0.0.1:8765"
 LIMIT=1024*1024
 
@@ -196,7 +197,40 @@ def collection_body(value):
         return {"uris":uris}
     raise ValueError("Invalid collection")
 
+def playlist_edit_body(data):
+    if not isinstance(data,dict):raise ValueError("Invalid playlist request")
+    action=data.get("action")
+    fields={"create":{"action","name","description","public"},
+            "details":{"action","id","name","description","public"},
+            "add":{"action","id","uri"},
+            "remove":{"action","id","uri","snapshot"},
+            "reorder":{"action","id","start","before","snapshot"},
+            "liked":{"action","uri","saved"}}
+    if not isinstance(action,str) or action not in fields or set(data)!=fields[action]:
+        raise ValueError("Invalid playlist action")
+    if "id" in data and (not isinstance(data["id"],str) or not re.fullmatch(r"[A-Za-z0-9]{22}",data["id"])):
+        raise ValueError("Invalid playlist ID")
+    if "uri" in data and (not isinstance(data["uri"],str) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",data["uri"])):
+        raise ValueError("Invalid track URI")
+    if action in ("create","details"):
+        if not isinstance(data["name"],str) or not 1<=len(data["name"].strip())<=100 or not isinstance(data["description"],str) or len(data["description"])>250 or type(data["public"]) is not bool:
+            raise ValueError("Invalid playlist details")
+    if "snapshot" in data and (not isinstance(data["snapshot"],str) or not 1<=len(data["snapshot"])<=256 or not re.fullmatch(r"[A-Za-z0-9+/=_-]+",data["snapshot"])):
+        raise ValueError("Invalid playlist version")
+    if action=="reorder":
+        if any(type(data[k]) is not int or not 0<=data[k]<=10000 for k in ("start","before")) or data["before"] in (data["start"],data["start"]+1):
+            raise ValueError("Invalid reorder positions")
+    if action=="liked" and type(data["saved"]) is not bool:raise ValueError("Explicit liked state required")
+    return data
+
+def playlist_info_query(args):
+    ident=args.get("id","")
+    if set(args)!={"id"} or len(args.getlist("id"))!=1 or not re.fullmatch(r"[A-Za-z0-9]{22}",ident):
+        raise ValueError("Invalid playlist ID")
+    return {"id":ident}
+
 def query_for(path,args):
+    if path=="/api/spotify/playlist-info":return playlist_info_query(args)
     if path in ("/api/spotify/library","/api/spotify/detail"):return catalogue_query(path,args)
     if path=="/api/spotify/search":
         q=args.get("q","").strip()
@@ -332,7 +366,7 @@ def create_app(path,bind,network,clock=time.time,live=False,backend=local_api):
             body=None
             if request.method=="POST":
                 if request.mimetype!="application/json":abort(415)
-                body=(pc_command_body if route==PC_POST else command_body)(request.get_json(silent=True))
+                body=(pc_command_body if route==PC_POST else playlist_edit_body if route==PLAYLIST_POST else command_body)(request.get_json(silent=True))
         except (ValueError,OverflowError):return jsonify(error="Invalid device request"),400
         try:
             data,status=backend(request.method,route,params,body)
