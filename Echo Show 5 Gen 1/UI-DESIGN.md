@@ -1,5 +1,7 @@
 # Echo Show 5 — dashboard UI direction
 
+**2026-12-01 marquee refinement:** Current-track title and artist metadata must remain single-line, scroll only when overflowing, hold at the end and reset to the start without reversing. Player, lyrics and mini-player share the existing Home marquee timing.
+
 **2026-12-01 lyrics refinement:** Remove the bottom-right provider/status label from the lyrics footer. Keep album artwork, title and artist; LRCLIB remains the provider.
 
 **2026-12-01 colour refinement:** User accepted the mini-player layout and progress indicator and requested the top-edge progress fill in white (#ffffff), superseding the earlier green choice.

@@ -28,5 +28,5 @@ console.log('Lyrics artwork placement and footer layout guards passed');
 // No on-screen provider label or stale references after the footer cleanup.
 assert.ok(!source.includes('lyricsSource'));
 assert.ok(!css.includes('.lyrics-footer small{'));
-assert.ok(source.includes('<div class="lyrics-track"><strong id="lyricsTitle"></strong><span id="lyricsArtist"></span></div></footer>'));
+assert.ok(source.includes('<div class="lyrics-track"><span class="track-marquee"><strong id="lyricsTitle"></strong></span><span class="track-marquee"><span id="lyricsArtist"></span></span></div></footer>'));
 console.log('Lyrics footer label removal guards passed');

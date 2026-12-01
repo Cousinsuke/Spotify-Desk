@@ -1,5 +1,10 @@
 # Validation checklist and roadmap
 
+## Marquee follow-up — 2026-12-01
+
+- [ ] Echo visual test: long/short title and artist, new song, full Player/queue, lyrics, mini-player, existing Home labels, rail resizing, animation settings. Confirm one-way movement and instant reset. Isolated checks passed.
+
+
 ## Lyrics footer follow-up — 2026-12-01
 
 - [ ] Confirm the source label is absent and manual/automatic synced and plain lyrics still display correctly on Echo. Isolated regression checks passed.

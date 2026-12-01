@@ -1,5 +1,9 @@
 # New conversation handoff
 
+## Latest checkpoint — one-way marquee (2026-12-01)
+
+User requested single-line scrolling long song names/artists and changing all existing marquees from back-and-forth to one-way reset. Applied to full Player, Lyrics footer, Spotify mini-player and existing Home marquees. Text that fits remains static; settings for disabled animation/reduced motion are retained. JS syntax and 146 isolated checks passed; real Echo visual confirmation and full Node suite pending. Pull prototype branch and refresh. Test long title/artist, queue, lyrics, mini-player, Home, short text, next track and rail resizing. No service restart/APK.
+
 ## Latest checkpoint — clean lyrics footer (2026-12-01)
 
 User requested removing the bottom-right Lyrics · LRCLIB tag. Removed the UI element, all JS writes and unused CSS, retaining artwork/title/artist and the existing provider and Auto Lyrics behavior. JS syntax and 54 isolated lyrics/Auto Lyrics assertions passed; full Node/browser/physical confirmation pending. Pull prototype branch and refresh Echo display, no service restart or APK. Previous mini-player white-fill and Auto Lyrics physical confirmation not explicitly supplied.

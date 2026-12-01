@@ -1,0 +1,22 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const source=fs.readFileSync(path.join(__dirname,'app.js'),'utf8');
+const css=fs.readFileSync(path.join(__dirname,'style.css'),'utf8');
+const metrics=new Function(source.slice(source.indexOf('function marqueeMetrics('),source.indexOf('function queueHomeMarquees('))+'return marqueeMetrics;')();
+assert.equal(metrics(200,100,true).run,false);
+assert.equal(metrics(200,200,true).run,false);
+assert.equal(metrics(0,400,true).run,false);
+assert.equal(metrics(100,400,false).run,false);
+assert.equal(metrics(100,400,true).run,true);
+assert.equal(metrics(100,400,true).distance,300);
+assert.ok(metrics(100,500,true).duration>metrics(100,400,true).duration);
+assert.ok(css.includes('animation:home-marquee var(--marquee-duration,8s) linear infinite'));
+assert.ok(!/animation:home-marquee[^;{}]*alternate/.test(css));
+assert.ok(css.includes('@keyframes home-marquee{0%,20%{transform:translateX(0)}80%,100%{transform:translateX(var(--marquee-distance,0px))}}'));
+for(const id of ['songTitle','songArtist','lyricsTitle','lyricsArtist','spotifyMiniTitle','spotifyMiniArtist']){assert.ok(new RegExp('class="track-marquee"><(?:span|strong|small) id="'+id+'"').test(source),id);assert.ok(source.includes("homeText('"+id+"',"),id);}
+assert.ok(source.includes("viewport.dataset.scroll='false'"));
+assert.ok(source.includes("observeHomeMarquees();renderSpotifyBrowserTab"));
+assert.ok(source.includes("active==='spotify'||prefs.homeMarquee==='on'"));
+assert.ok(source.includes("document.hidden||homeMarqueeFrame"));
+console.log('Marquee direction, overflow, lifecycle and metadata guards passed');
