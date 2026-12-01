@@ -143,12 +143,12 @@ function calendarSample(today){
   const base=calendarDate(today);
   return [0,2,5].map((offset,i)=>({date:calendarKey(new Date(base.getFullYear(),base.getMonth(),base.getDate()+offset,12)),title:['Example appointment','Example reminder','Example event'][i],time:['18:00 – 19:00','All day','10:00 – 11:00'][i]}));
 }
-const defaults=()=>({theme:'graphite',railStyle:'floating',opacity:100,delay:10,animation:'slide',speed:180,brightness:100,...normaliseNight(),spotifyBackground:'album',weatherDays:'3',weatherIcons:'colour',glucoseView:'both',glucoseBackground:'green',echoDeviceId:'',appLayout:normaliseApps(),...normaliseHome(),autoHide:{home:true,spotify:true,weather:true,glucose:true,settings:false,calendar:true,system:true}});
+const defaults=()=>({theme:'graphite',railStyle:'floating',opacity:100,delay:10,animation:'slide',speed:180,brightness:100,...normaliseNight(),spotifyBackground:'album',spotifyMiniDelay:'10',weatherDays:'3',weatherIcons:'colour',glucoseView:'both',glucoseBackground:'green',echoDeviceId:'',appLayout:normaliseApps(),...normaliseHome(),autoHide:{home:true,spotify:true,weather:true,glucose:true,settings:false,calendar:true,system:true}});
 const weather=window.EchoWeatherLive.enabled?window.EchoWeatherLive:window.EchoWeatherPreview;let weatherDay=0,weatherView='hourly';
 const music=window.EchoSpotifyPreview;let playback=music.initial();const live=window.EchoSpotifyLive;const liveEnabled=live.enabled;
 const glucosePreview=window.EchoGlucosePreview,glucoseLive=window.EchoGlucoseLive;let glucoseHours=6,glucoseScale='auto',glucoseScenario='range',glucoseData=glucoseLive.enabled?glucoseLive.data:glucosePreview.make();
 const key='echo-show-preview-prefs-v1';let prefs=defaults(),active='home',category='navigation',expanded=true,timer,overlay=null,gesture=null;
-try{const p=JSON.parse(localStorage.getItem(key)||'null');if(p&&typeof p==='object'){for(const [k,allowed] of Object.entries({theme:['graphite','black'],railStyle:['floating','transparent','edge'],animation:['none','fade','slide'],night:['off','manual','scheduled'],spotifyBackground:['album','art','theme'],weatherDays:['3','5','7'],weatherIcons:['colour','outline'],glucoseView:['live','graph','both'],glucoseBackground:['green','dynamic','theme']}))if(allowed.includes(p[k]))prefs[k]=p[k];for(const [k,min,max] of [['opacity',25,100],['delay',5,60],['speed',100,350],['brightness',10,100]])if(Number.isFinite(p[k])&&p[k]>=min&&p[k]<=max)prefs[k]=p[k];prefs.echoDeviceId=normaliseEchoDevice(p.echoDeviceId);Object.assign(prefs,normaliseHome(p));Object.assign(prefs,normaliseNight(p));prefs.appLayout=normaliseApps(p.appLayout);for(const id of Object.keys(apps))if(typeof p.autoHide?.[id]==='boolean')prefs.autoHide[id]=p.autoHide[id]}}catch{}
+try{const p=JSON.parse(localStorage.getItem(key)||'null');if(p&&typeof p==='object'){for(const [k,allowed] of Object.entries({theme:['graphite','black'],railStyle:['floating','transparent','edge'],animation:['none','fade','slide'],night:['off','manual','scheduled'],spotifyBackground:['album','art','theme'],spotifyMiniDelay:['off','5','10','20','30','60'],weatherDays:['3','5','7'],weatherIcons:['colour','outline'],glucoseView:['live','graph','both'],glucoseBackground:['green','dynamic','theme']}))if(allowed.includes(p[k]))prefs[k]=p[k];for(const [k,min,max] of [['opacity',25,100],['delay',5,60],['speed',100,350],['brightness',10,100]])if(Number.isFinite(p[k])&&p[k]>=min&&p[k]<=max)prefs[k]=p[k];prefs.echoDeviceId=normaliseEchoDevice(p.echoDeviceId);Object.assign(prefs,normaliseHome(p));Object.assign(prefs,normaliseNight(p));prefs.appLayout=normaliseApps(p.appLayout);for(const id of Object.keys(apps))if(typeof p.autoHide?.[id]==='boolean')prefs.autoHide[id]=p.autoHide[id]}}catch{}
 function apply(){screen.dataset.homeLayout=prefs.homeLayout;screen.dataset.homeClock=prefs.homeClock;screen.dataset.homeWallpaper=prefs.homeWallpaper;screen.dataset.homeMarquee=prefs.homeMarquee;screen.dataset.homeVisible=String(!document.hidden);screen.dataset.glucoseBackground=prefs.glucoseBackground;screen.dataset.glucoseBand=glucosePreview.theme(glucoseData.latest?.mmol,glucoseData.status);screen.dataset.spotifyBackground=prefs.spotifyBackground;screen.dataset.theme=prefs.theme;screen.dataset.rail=prefs.railStyle;screen.dataset.animation=prefs.animation;screen.style.setProperty('--rail-opacity',prefs.opacity/100);screen.style.setProperty('--speed',prefs.speed+'ms');updateNightMode();}
 let nativeBrightness=false;
 function updateNightMode(){
@@ -424,7 +424,7 @@ async function refreshSystem(){
   finally{systemRequest=false}
 }
 function renderPage(){if(active!=='home')stopHomeMarquees();screen.dataset.page=active;renderRail();if(active==='home'){renderHome()}else if(active==='spotify'){renderSpotify();if(liveEnabled)live.refresh()}else if(active==='weather'){renderWeather()}else if(active==='glucose'){renderGlucose()}else if(active==='settings'){renderSettings()}else if(active==='calendar'){renderCalendar();refreshCalendar()}else if(active==='system'){renderSystem();refreshSystem();if(liveEnabled)live.refresh()}else{page.innerHTML='<div class="placeholder"><h1>'+apps[active]+'</h1><p>This page is planned for a later prototype increment. No live service is connected.</p><button data-page="home">Return Home</button></div>'}syncLiveProgressTimer()}
-function navigate(id){if(id!=='home'&&!enabledAppIds.includes(id))return;if(glucoseObserver){glucoseObserver.disconnect();glucoseObserver=null}closeOverlay(false);if(active==='spotify'&&id!=='spotify'){setQueueOpen(false);resetLyrics();lyricsOpen=false}active=id;systemGeneration++;if(id==='system'){systemData=null;systemFailed=false;echoData=null}if(id==='calendar')calendarReset();renderPage();setRail(true);if(weather.enabled&&['home','weather'].includes(active))weather.refresh();if(glucoseLive.enabled&&['home','glucose'].includes(active)){updateLiveGlucose();glucoseLive.refresh()}}
+function navigate(id){if(id!=='home'&&!enabledAppIds.includes(id))return;if(active==='spotify')closeSpotifyBrowser(false);if(glucoseObserver){glucoseObserver.disconnect();glucoseObserver=null}closeOverlay(false);if(active==='spotify'&&id!=='spotify'){setQueueOpen(false);resetLyrics();lyricsOpen=false}active=id;systemGeneration++;if(id==='system'){systemData=null;systemFailed=false;echoData=null}if(id==='calendar')calendarReset();renderPage();setRail(true);if(weather.enabled&&['home','weather'].includes(active))weather.refresh();if(glucoseLive.enabled&&['home','glucose'].includes(active)){updateLiveGlucose();glucoseLive.refresh()}}
 function closeOverlay(restore=true){closeThemedSelect(false);const previous=overlay;overlay=null;drawer.hidden=true;quick.hidden=true;$('devices').hidden=true;$('weatherDetails').hidden=true;shade.hidden=true;renderRail();if(restore){if(previous==='quick')$('quickHandle').focus();else if(previous==='devices')$('deviceSelect')?.focus();else if(previous==='weather')(page.querySelector('[data-weather-day="'+weatherDay+'"]')||page.querySelector('[data-hour-day="'+weatherDay+'"]')||$('forecastDays'))?.focus();else rail.querySelector('[data-open=drawer]')?.focus()}schedule()}
 function openOverlay(id,devicePurpose='all'){closeThemedSelect(false);overlay=id;clearTimeout(timer);shade.hidden=false;drawer.hidden=id!=='drawer';quick.hidden=id!=='quick';$('devices').hidden=id!=='devices';$('weatherDetails').hidden=id!=='weather';if(id==='drawer'){setRail(true);drawer.innerHTML='<header>Apps<button data-close aria-label="Close Apps">×</button></header><div class="app-grid">'+prefs.appLayout.order.map(a=>'<button data-page="'+a+'">'+icon(a)+apps[a]+'</button>').join('')+'</div>'}else if(id==='devices'){renderDevices(devicePurpose)}else if(id==='weather'){renderWeatherDetails()}else{renderQuick()}renderRail();(id==='drawer'?drawer:id==='devices'?$('devices'):id==='weather'?$('weatherDetails'):quick).querySelector('[data-close]')?.focus()}
 function selectRow(label,k,options){return '<div class="setting"><label>'+label+'</label><select aria-label="'+label+'" data-pref="'+k+'">'+options.map(([v,t])=>'<option value="'+v+'" '+(String(prefs[k])===String(v)?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'}
@@ -479,7 +479,7 @@ screen.addEventListener('input',e=>{const el=e.target,k=el.dataset.pref;if(el.id
 screen.addEventListener('change',e=>{const el=e.target,k=el.dataset.pref;if(el.dataset.nightTime){const key=el.dataset.nightTime;if(['nightStart','nightEnd'].includes(key)&&nightMinutes(el.value)!==null){prefs[key]=el.value;syncNightControls();save()}else if(['nightStart','nightEnd'].includes(key))el.value=prefs[key];return}if(el.dataset.glucoseControl){changeGlucose(el.dataset.glucoseControl,el.value);return}if(el.id==='weatherView'){if(['hourly','daily'].includes(el.value)&&el.value!==weatherView){weatherView=el.value;renderWeather(true);$('weatherView')?.focus()}return}if(el.id==='seek'&&liveEnabled){if(!pcSelected)live.command('seek',Number(el.value));return}if(el.dataset.mode!==undefined){musicAction('mode',el.value);if(overlay==='quick'){renderQuick();syncLiveMode()}return}if(el.dataset.appPin){const id=el.dataset.appPin;prefs.appLayout=changeAppPin(prefs.appLayout,id,el.checked);refreshAppSettings(id,'pin');return}if(el.dataset.hide){prefs.autoHide[el.dataset.hide]=el.checked;save();return}if(k&&el.tagName==='SELECT'){if(Object.prototype.hasOwnProperty.call(homeOptions,k)&&!homeOptions[k].some(([id])=>id===el.value))return;if(k==='night'&&!['off','manual','scheduled'].includes(el.value))return;if(Object.prototype.hasOwnProperty.call(homeOptions,k)){
   Object.assign(prefs,changeHomePreference(prefs,k,el.value));
   for(const select of screen.querySelectorAll('select[data-pref="homeLayout"],select[data-pref="homePlacement"]'))select.value=prefs[select.dataset.pref];
-}else prefs[k]=k==='delay'?Number(el.value):el.value;if(k==='night')syncNightControls();save();if(active==='home'&&(Object.prototype.hasOwnProperty.call(homeOptions,k)||k==='animation'))renderHome();if(active==='weather'&&['weatherDays','weatherIcons'].includes(k))renderWeather();if(active==='glucose'&&['glucoseView','glucoseBackground'].includes(k))renderGlucose()}});
+}else prefs[k]=k==='delay'?Number(el.value):el.value;if(k==='night')syncNightControls();save();if(k==='spotifyMiniDelay'&&spotifyBrowserOpen)showSpotifyMini();if(active==='home'&&(Object.prototype.hasOwnProperty.call(homeOptions,k)||k==='animation'))renderHome();if(active==='weather'&&['weatherDays','weatherIcons'].includes(k))renderWeather();if(active==='glucose'&&['glucoseView','glucoseBackground'].includes(k))renderGlucose()}});
 screen.addEventListener('pointerdown',e=>{if(active==='calendar'&&e.target.closest('.cal-grid')){gesture=null;schedule();return}const r=screen.getBoundingClientRect();gesture={x:e.clientX,y:e.clientY,top:e.clientY-r.top<28,edge:r.right-e.clientX<30,control:!!e.target.closest('input,select,button:not(#quickHandle):not(#reveal)')};schedule()});
 screen.addEventListener('pointerup',e=>{if(!gesture)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;const g=gesture;gesture=null;if(overlay||themedSelectOpen||g.control)return;if(g.top&&dy>50&&dy>Math.abs(dx)*1.4)openOverlay('quick');else if(g.edge&&dx< -45&&Math.abs(dx)>Math.abs(dy)*1.4)setRail(true)});
 screen.addEventListener('pointercancel',()=>{gesture=null});rail.addEventListener('focusout',()=>setTimeout(schedule,0));screen.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay){closeOverlay();return}if(e.key==='Escape'&&expanded&&prefs.autoHide[active]){setRail(false);return}schedule()});
@@ -628,7 +628,7 @@ function selectPC(value){
 }
 function modeOptions(){if(liveEnabled)return '<option value="wifi" '+(liveMode()==='wifi'?'selected':'')+'>Wi-Fi</option><option value="pc" '+(!echoModeSupported()?'disabled':pcSelected?'selected':'')+'>PC</option><option value="echo" '+(!echoModeSupported()?'disabled':liveMode()==='echo'?'selected':'')+'>'+(echoModeSupported()?(prefs.echoDeviceId?'Echo':'Echo · set up'):'Echo · paired display only')+'</option>';return [['wifi','Wi-Fi'],['pc','PC'],['echo','Echo · pending']].map(([id,label])=>'<option value="'+id+'" '+(id===playback.mode?'selected ':'')+(id==='echo'?'disabled':'')+'>'+label+'</option>').join('')}
 function spotifyModeRow(){return '<div class="setting"><label>Playback mode</label><select data-mode aria-label="Playback mode">'+modeOptions()+'</select></div>'}
-function spotifyBackgroundRow(){return selectRow('Background','spotifyBackground',[['album','Album colours'],['art','Dimmed album artwork'],['theme','Global theme']])}
+function spotifyBackgroundRow(){return selectRow('Background','spotifyBackground',[['album','Album colours'],['art','Dimmed album artwork'],['theme','Global theme']])+selectRow('Mini-player auto-hide','spotifyMiniDelay',[['off','Never'],['5','5 seconds'],['10','10 seconds'],['20','20 seconds'],['30','30 seconds'],['60','60 seconds']])}
 function artwork(t){return '<svg viewBox="0 0 320 320" role="img" aria-label="Abstract sample album artwork"><rect width="320" height="320" fill="'+t.colors[0]+'"/><circle cx="190" cy="105" r="94" fill="'+t.colors[1]+'"/><path d="M0 235 100 70 210 235 320 115V320H0Z" fill="'+t.colors[2]+'"/><circle cx="112" cy="215" r="66" fill="none" stroke="'+t.colors[1]+'" opacity=".6" stroke-width="12"/><text x="160" y="290" text-anchor="middle" fill="white" font-size="12" letter-spacing="4">SAMPLE ART</text></svg>'}
 // Queue panel uses existing Connect account; no reads when closed or hidden.
 let queueOpen=false,queueGeneration=0,queueAbort=null,queueTimer=null,queueKey=null,queueSignature=null;
@@ -777,9 +777,126 @@ function setLyricsOpen(open){
   else updateLiveProgress();
 }
 page.addEventListener('click',e=>{if(e.target.closest('#lyricsToggle'))setLyricsOpen(!lyricsOpen)});
-function renderSpotify(){resetQueue();queueOpen=false;resetLyrics();lyricsOpen=false;page.innerHTML='<header class="spotify-header"><span>SPOTIFY</span><div class="spotify-header-actions"><button id="lyricsToggle" type="button" aria-pressed="false">Lyrics</button><select id="playMode" data-mode aria-label="Playback mode">'+modeOptions()+'</select></div></header><div class="spotify-workspace" id="spotifyWorkspace" data-queue="false"><div class="spotify-layout" id="spotifyLayout" data-lyrics="false"><div class="album" id="album"></div><section class="player"><div class="song"><small id="playStatus"></small><div class="song-title-row"><h1 id="songTitle"></h1><button id="saveSong" data-music="save" aria-label="Save sample song"></button></div><div id="songArtist"></div></div><div class="timeline"><input id="seek" type="range" min="0" step="1" aria-label="Seek track"><div class="times"><span id="elapsed"></span><span id="duration"></span></div></div><div class="transport"><button data-music="shuffle" aria-label="Shuffle" id="shuffle">'+transportIcon('shuffle')+'</button><button data-music="previous" aria-label="Previous">'+transportIcon('previous')+'</button><button class="play" id="playToggle" data-music="toggle" aria-label="Pause"></button><button data-music="next" aria-label="Next">'+transportIcon('next')+'</button><button data-music="repeat" aria-label="Repeat" id="repeat">'+transportIcon('repeat')+'<small id="repeatOne" hidden>1</small></button></div><div class="player-bottom"><button id="deviceSelect" data-open="devices" aria-label="Select playback device">'+playbackDeviceIcon+'<span id="deviceLabel"></span>'+dropdownChevron+'</button><button id="queueToggle" type="button" aria-label="Queue" aria-controls="queuePanel" aria-expanded="false" aria-pressed="false" '+(!liveEnabled?'disabled':'')+'><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h11"/></svg></button></div><p class="live-error" id="liveError" role="status"></p></section><section id="lyricsPanel" class="lyrics-panel" hidden><div id="lyricsList" class="lyrics-list" aria-label="Song lyrics" tabindex="0"></div><footer class="lyrics-footer"><div class="lyrics-track"><strong id="lyricsTitle"></strong><span id="lyricsArtist"></span></div><small id="lyricsSource">Lyrics · LRCLIB</small></footer></section></div><aside id="queuePanel" class="spotify-queue" aria-label="Playback queue" hidden><header><strong>Queue</strong><button id="queueClose" type="button" aria-label="Close queue">×</button></header><div id="queueList" class="queue-list" tabindex="0"></div></aside></div>';if(liveEnabled)renderLiveState();else updateSpotify()}
+
+/* Stage 3: lightweight Spotify browsing shell. The full player stays mounted
+   for existing state/palette updates, but its workspace is hidden while browsing. */
+const spotifyBrowserTabs=['home','search','library'];
+const spotifyBrowserLabels={home:'Home',search:'Search',library:'Library'};
+const spotifyBrowseIcons={home:icons.home,search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',library:'<path d="M4 4v16M9 4v16M14 4l5 16"/>'};
+let spotifyBrowserOpen=false,spotifyBrowserTab='home',spotifyBrowserCompact=false,spotifyMiniTimer=null,spotifyMiniGesture=null;
+function spotifyMiniDelay(value){return ['5','10','20','30','60'].includes(value)?Number(value)*1000:0}
+function spotifyMiniSwipe(dx,dy){return dy < -38&&Math.abs(dy)>Math.abs(dx)*1.4}
+function spotifyBrowserIcon(id){return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+spotifyBrowseIcons[id]+'</svg>'}
+function closeSpotifyBrowser(restore=true){
+  clearTimeout(spotifyMiniTimer);spotifyMiniTimer=null;spotifyMiniGesture=null;
+  spotifyBrowserOpen=false;
+  $('spotifyBrowser')?.remove();
+  const workspace=$('spotifyWorkspace'),button=$('spotifyBrowserToggle'),lyrics=$('lyricsToggle');
+  if(workspace)workspace.hidden=false;
+  if(lyrics)lyrics.hidden=false;
+  if(button){button.innerHTML='SPOTIFY <span aria-hidden="true">›</span>';button.setAttribute('aria-label','Browse Spotify');button.setAttribute('aria-expanded','false');if(restore)button.focus({preventScroll:true})}
+  if(restore)syncLiveProgressTimer();
+}
+function renderSpotifyBrowserTab(id){
+  if(!spotifyBrowserOpen||!spotifyBrowserTabs.includes(id))return;
+  spotifyBrowserTab=id;
+  for(const b of $('spotifyBrowser').querySelectorAll('[data-spotify-tab]')){
+    if(b.dataset.spotifyTab===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  }
+  const body=$('spotifyBrowserContent');
+  const info={home:['Spotify Home','Favourites and recently played will be added next.'],search:['Search','Track, artist, album and playlist search will be added in a later stage.'],library:['Your Library','Saved music, playlists and artists will be added in a later stage.']}[id];
+  body.replaceChildren();
+  const title=document.createElement('h1'),message=document.createElement('p');
+  title.textContent=info[0];message.textContent=info[1];body.append(title,message);
+  body.scrollTop=0;
+}
+function scheduleSpotifyMini(){
+  clearTimeout(spotifyMiniTimer);spotifyMiniTimer=null;
+  const mini=$('spotifyMini'),delay=spotifyMiniDelay(prefs.spotifyMiniDelay);
+  if(!spotifyBrowserOpen||document.hidden||!mini||mini.hidden||!delay)return;
+  spotifyMiniTimer=setTimeout(()=>{
+    spotifyMiniTimer=null;
+    if(!spotifyBrowserOpen||document.hidden||!mini.isConnected)return;
+    if(overlay||themedSelectOpen){scheduleSpotifyMini();return}
+    if(screen.dataset.input==='keyboard'&&mini.contains(document.activeElement)){scheduleSpotifyMini();return}
+    mini.hidden=true;$('spotifyMiniReveal').hidden=false;
+  },delay);
+}
+function showSpotifyMini(){
+  if(!spotifyBrowserOpen||document.hidden)return;
+  const mini=$('spotifyMini'),revealMini=$('spotifyMiniReveal');
+  if(!mini||!revealMini)return;
+  mini.hidden=false;revealMini.hidden=true;syncSpotifyMini();scheduleSpotifyMini();
+}
+function syncSpotifyMini(){
+  if(!spotifyBrowserOpen||!$('spotifyMini'))return;
+  const source=!liveEnabled?'sample':pcSelected?'pc':'spotify';
+  const track=music.tracks[playback.index];
+  const s=source==='sample'?{connected:true,title:track.title,artist:track.artist,playing:playback.playing}:source==='pc'?{...pcState,inactive:!pcState.hasPlayback}:live.state;
+  const {available,showTrack,title,artist}=homeSpotifyDisplay(s,source);
+  const put=(id,value)=>{const node=$(id);if(node.textContent!==value)node.textContent=value};
+  put('spotifyMiniTitle',title);put('spotifyMiniArtist',artist);
+  const art=$('spotifyMiniArt'),url=source!=='sample'&&showTrack?window.EchoAlbumPalette.approvedUrl(s.art):'';
+  const artKey=source==='sample'?'sample:'+playback.index:url;
+  if(art.dataset.key!==artKey||!art.firstChild){
+    art.dataset.key=artKey;art.innerHTML=source==='sample'?artwork(track):icon('spotify');
+    if(url){const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>{if(art.isConnected&&art.dataset.key===artKey)art.innerHTML=icon('spotify')};art.replaceChildren(img);img.src=url}
+  }
+  for(const button of $('spotifyMini').querySelectorAll('[data-spotify-mini]')){
+    const action=button.dataset.spotifyMini;
+    button.disabled=!homeTransportAllowed(action,s,source,available,source==='spotify'&&live.pending,source==='pc'&&pcActionAvailable(action));
+    if(action==='toggle'){const label=s.playing?'Pause':'Play';if(button.getAttribute('aria-label')!==label||!button.firstChild){button.setAttribute('aria-label',label);button.innerHTML=transportIcon(s.playing?'pause':'play')}}
+  }
+}
+function openSpotifyBrowser(){
+  if(active!=='spotify'||spotifyBrowserOpen||!$('spotifyWorkspace'))return;
+  if(queueOpen)setQueueOpen(false);if(lyricsOpen)setLyricsOpen(false);
+  closeThemedSelect(false);
+  spotifyBrowserOpen=true;
+  $('spotifyWorkspace').hidden=true;$('lyricsToggle').hidden=true;
+  const button=$('spotifyBrowserToggle');button.textContent='‹ Player';button.setAttribute('aria-label','Return to full player');button.setAttribute('aria-expanded','true');
+  const shell=document.createElement('section');shell.id='spotifyBrowser';shell.setAttribute('aria-label','Spotify browser');shell.dataset.compact=String(spotifyBrowserCompact);
+  shell.innerHTML='<div class="spotify-browser-grid"><nav class="spotify-browser-nav" aria-label="Spotify navigation"><button id="spotifyBrowserCompact" type="button" aria-label="Toggle sidebar" aria-expanded="'+!spotifyBrowserCompact+'"><span aria-hidden="true">☰</span></button>'+spotifyBrowserTabs.map(id=>'<button type="button" data-spotify-tab="'+id+'" aria-label="'+spotifyBrowserLabels[id]+'">'+spotifyBrowserIcon(id)+'<span>'+spotifyBrowserLabels[id]+'</span></button>').join('')+'</nav><div id="spotifyBrowserContent" class="spotify-browser-content"></div></div><footer id="spotifyMini" class="spotify-mini"><button id="spotifyMiniPlayer" class="spotify-mini-track" type="button" aria-label="Open full player"><span id="spotifyMiniArt"></span><span class="spotify-mini-meta"><strong id="spotifyMiniTitle"></strong><small id="spotifyMiniArtist"></small></span></button><div class="spotify-mini-controls">'+['previous','toggle','next'].map(a=>'<button type="button" data-spotify-mini="'+a+'" aria-label="'+({previous:'Previous',toggle:'Play',next:'Next'}[a])+'">'+transportIcon(a==='toggle'?'play':a)+'</button>').join('')+'</div></footer><button id="spotifyMiniReveal" type="button" aria-label="Reveal mini-player" hidden>⌃</button>';
+  page.append(shell);renderSpotifyBrowserTab('home');showSpotifyMini();syncLiveProgressTimer();
+  if(screen.dataset.input==='keyboard')shell.querySelector('[data-spotify-tab=home]')?.focus();
+}
+page.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||active!=='spotify')return;
+  if(b.id==='spotifyBrowserToggle'){if(spotifyBrowserOpen)closeSpotifyBrowser();else openSpotifyBrowser();return}
+  if(!spotifyBrowserOpen||!$('spotifyBrowser')?.contains(b))return;
+  if(b.id==='spotifyMiniPlayer'){closeSpotifyBrowser();return}
+  if(b.id==='spotifyBrowserCompact'){
+    spotifyBrowserCompact=!spotifyBrowserCompact;$('spotifyBrowser').dataset.compact=String(spotifyBrowserCompact);b.setAttribute('aria-expanded',String(!spotifyBrowserCompact));
+  }else if(b.dataset.spotifyTab)renderSpotifyBrowserTab(b.dataset.spotifyTab);
+  else if(b.id==='spotifyMiniReveal'){showSpotifyMini();return}
+  else if(b.dataset.spotifyMini&&!b.disabled&&!document.hidden&&!overlay&&!themedSelectOpen){
+    const action=b.dataset.spotifyMini;if(['previous','toggle','next'].includes(action))musicAction(action);
+  }
+  scheduleSpotifyMini();
+});
+page.addEventListener('pointerdown',e=>{
+  if(!spotifyBrowserOpen)return;
+  if(e.target.closest('#spotifyBrowser'))scheduleSpotifyMini();
+  if(e.target.closest('#spotifyMiniReveal')&&e.isPrimary){spotifyMiniGesture={id:e.pointerId,x:e.clientX,y:e.clientY};try{e.target.setPointerCapture(e.pointerId)}catch{}}
+});
+page.addEventListener('pointerup',e=>{
+  const g=spotifyMiniGesture;if(!g||g.id!==e.pointerId)return;spotifyMiniGesture=null;
+  if(spotifyBrowserOpen&&!overlay&&!themedSelectOpen&&spotifyMiniSwipe(e.clientX-g.x,e.clientY-g.y))showSpotifyMini();
+});
+page.addEventListener('pointercancel',()=>{spotifyMiniGesture=null});
+page.addEventListener('keydown',e=>{
+  if(!spotifyBrowserOpen||overlay||themedSelectOpen)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeSpotifyBrowser();return}
+  scheduleSpotifyMini();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(!spotifyBrowserOpen)return;
+  if(document.hidden){clearTimeout(spotifyMiniTimer);spotifyMiniTimer=null;spotifyMiniGesture=null}
+  else if(!$('spotifyMini')?.hidden)showSpotifyMini();
+});
+function renderSpotify(){closeSpotifyBrowser(false);resetQueue();queueOpen=false;resetLyrics();lyricsOpen=false;page.innerHTML='<header class="spotify-header"><button id="spotifyBrowserToggle" type="button" aria-label="Browse Spotify" aria-expanded="false">SPOTIFY <span aria-hidden="true">›</span></button><div class="spotify-header-actions"><button id="lyricsToggle" type="button" aria-pressed="false">Lyrics</button><select id="playMode" data-mode aria-label="Playback mode">'+modeOptions()+'</select></div></header><div class="spotify-workspace" id="spotifyWorkspace" data-queue="false"><div class="spotify-layout" id="spotifyLayout" data-lyrics="false"><div class="album" id="album"></div><section class="player"><div class="song"><small id="playStatus"></small><div class="song-title-row"><h1 id="songTitle"></h1><button id="saveSong" data-music="save" aria-label="Save sample song"></button></div><div id="songArtist"></div></div><div class="timeline"><input id="seek" type="range" min="0" step="1" aria-label="Seek track"><div class="times"><span id="elapsed"></span><span id="duration"></span></div></div><div class="transport"><button data-music="shuffle" aria-label="Shuffle" id="shuffle">'+transportIcon('shuffle')+'</button><button data-music="previous" aria-label="Previous">'+transportIcon('previous')+'</button><button class="play" id="playToggle" data-music="toggle" aria-label="Pause"></button><button data-music="next" aria-label="Next">'+transportIcon('next')+'</button><button data-music="repeat" aria-label="Repeat" id="repeat">'+transportIcon('repeat')+'<small id="repeatOne" hidden>1</small></button></div><div class="player-bottom"><button id="deviceSelect" data-open="devices" aria-label="Select playback device">'+playbackDeviceIcon+'<span id="deviceLabel"></span>'+dropdownChevron+'</button><button id="queueToggle" type="button" aria-label="Queue" aria-controls="queuePanel" aria-expanded="false" aria-pressed="false" '+(!liveEnabled?'disabled':'')+'><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h11"/></svg></button></div><p class="live-error" id="liveError" role="status"></p></section><section id="lyricsPanel" class="lyrics-panel" hidden><div id="lyricsList" class="lyrics-list" aria-label="Song lyrics" tabindex="0"></div><footer class="lyrics-footer"><div class="lyrics-track"><strong id="lyricsTitle"></strong><span id="lyricsArtist"></span></div><small id="lyricsSource">Lyrics · LRCLIB</small></footer></section></div><aside id="queuePanel" class="spotify-queue" aria-label="Playback queue" hidden><header><strong>Queue</strong><button id="queueClose" type="button" aria-label="Close queue">×</button></header><div id="queueList" class="queue-list" tabindex="0"></div></aside></div>';if(liveEnabled)renderLiveState();else updateSpotify()}
 let drawnTrack=-1, drawnAlbum=null;
-function updateSpotify(){const t=music.tracks[playback.index],album=$('album');if(!album)return;if(drawnTrack!==playback.index||drawnAlbum!==album){album.innerHTML=artwork(t);drawnTrack=playback.index;drawnAlbum=album;screen.style.setProperty('--album-color',t.colors[0]);screen.style.setProperty('--album-dark',t.colors[2]);$('songTitle').textContent=t.title;$('songArtist').textContent=t.artist;}const put=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v};put('playStatus',playback.playing?'PLAYING · SAMPLE':'PAUSED · SAMPLE');put('elapsed',music.time(playback.position));put('duration',music.time(t.duration));const seek=$('seek');seek.max=t.duration;if(document.activeElement!==seek||!seeking)seek.value=playback.position;seek.style.setProperty('--progress',100*playback.position/t.duration+'%');const p=$('playToggle'),pLabel=playback.playing?'Pause':'Play';if(p.getAttribute('aria-label')!==pLabel||!p.firstChild){p.innerHTML=transportIcon(playback.playing?'pause':'play');p.setAttribute('aria-label',pLabel)}$('shuffle').setAttribute('aria-pressed',String(playback.shuffle));$('repeat').setAttribute('aria-pressed',String(playback.repeat!=='off'));$('repeat').setAttribute('aria-label','Repeat: '+playback.repeat);$('repeatOne').hidden=playback.repeat!=='one';const saved=playback.saved.includes(playback.index),s=$('saveSong'),label=saved?'Remove saved sample song':'Save sample song';if(s.getAttribute('aria-label')!==label||!s.firstChild){s.innerHTML=transportIcon(saved?'saved':'save');s.setAttribute('aria-label',label)}s.setAttribute('aria-pressed',String(saved));put('deviceLabel',playback.device);$('playMode').value=playback.mode;syncThemedSelects()}
+function updateSpotify(){syncSpotifyMini();const t=music.tracks[playback.index],album=$('album');if(!album)return;if(drawnTrack!==playback.index||drawnAlbum!==album){album.innerHTML=artwork(t);drawnTrack=playback.index;drawnAlbum=album;screen.style.setProperty('--album-color',t.colors[0]);screen.style.setProperty('--album-dark',t.colors[2]);$('songTitle').textContent=t.title;$('songArtist').textContent=t.artist;}const put=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v};put('playStatus',playback.playing?'PLAYING · SAMPLE':'PAUSED · SAMPLE');put('elapsed',music.time(playback.position));put('duration',music.time(t.duration));const seek=$('seek');seek.max=t.duration;if(document.activeElement!==seek||!seeking)seek.value=playback.position;seek.style.setProperty('--progress',100*playback.position/t.duration+'%');const p=$('playToggle'),pLabel=playback.playing?'Pause':'Play';if(p.getAttribute('aria-label')!==pLabel||!p.firstChild){p.innerHTML=transportIcon(playback.playing?'pause':'play');p.setAttribute('aria-label',pLabel)}$('shuffle').setAttribute('aria-pressed',String(playback.shuffle));$('repeat').setAttribute('aria-pressed',String(playback.repeat!=='off'));$('repeat').setAttribute('aria-label','Repeat: '+playback.repeat);$('repeatOne').hidden=playback.repeat!=='one';const saved=playback.saved.includes(playback.index),s=$('saveSong'),label=saved?'Remove saved sample song':'Save sample song';if(s.getAttribute('aria-label')!==label||!s.firstChild){s.innerHTML=transportIcon(saved?'saved':'save');s.setAttribute('aria-label',label)}s.setAttribute('aria-pressed',String(saved));put('deviceLabel',playback.device);$('playMode').value=playback.mode;syncThemedSelects()}
 let seeking=false;
 screen.addEventListener('pointerdown',e=>{if(e.target.id==='seek')seeking=true});
 window.addEventListener('pointerup',()=>{seeking=false});window.addEventListener('pointercancel',()=>{seeking=false});
@@ -1011,6 +1128,7 @@ const albumPalette=window.EchoAlbumPalette.createController(document,(colors,url
 });
 function renderLiveState(){
  syncLiveMode();
+ syncSpotifyMini();
  if(active==='spotify')syncQueue(live.state);
  if(pcSelected){renderPCState();syncLyricsView(pcState);return}
 const s=live.state;if(active==='home')updateHomeSpotify(s);
@@ -1058,7 +1176,7 @@ function updateLiveProgress(){if(document.hidden)return;if(lyricsOpen&&active===
 // A single progress timer, only while the live progress UI actually exists.
 let liveProgressTimer=null;
 function syncLiveProgressTimer(){
-  const wanted=liveEnabled&&!document.hidden&&((active==='spotify'&&!!$('seek'))||(active==='home'&&!!$('homeProgress')));
+  const wanted=liveEnabled&&!document.hidden&&((active==='spotify'&&!spotifyBrowserOpen&&!!$('seek'))||(active==='home'&&!!$('homeProgress')));
   if(!wanted){
     if(liveProgressTimer!==null){clearInterval(liveProgressTimer);liveProgressTimer=null}
     return;

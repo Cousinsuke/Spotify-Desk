@@ -596,3 +596,32 @@ html[data-device-gateway="1"] #demo{display:none}
 .spotify-workspace[data-queue=true] .player-bottom #deviceLabel{font-size:12px}
 #screen[data-page=spotify] .spotify-workspace[data-queue=true] #saveSong,#screen[data-page=spotify] .spotify-workspace[data-queue=true] #queueToggle{width:36px;height:40px}
 @media(max-width:840px){.spotify-workspace[data-queue=true]{grid-template-columns:minmax(0,1fr) minmax(0,34%);gap:8px}.spotify-queue{padding:7px}.queue-row{gap:6px}.queue-art{width:32px;height:32px}.queue-row strong{font-size:12px}.spotify-workspace[data-queue=true] .spotify-layout{grid-template-columns:minmax(0,26%) minmax(0,1fr);gap:7px}.spotify-workspace[data-queue=true] .transport button.play{width:40px;height:40px;flex-basis:40px}}
+
+/* Spotify browser shell (Stage 3); does not alter the accepted full player layout. */
+#spotifyBrowserToggle{display:flex;align-items:center;gap:7px;min-height:40px;padding:5px 8px;border:0;background:transparent;font-size:14px;letter-spacing:1.7px;color:inherit;white-space:nowrap}
+#spotifyBrowserToggle span{font-size:22px;line-height:1}
+#spotifyBrowser{display:flex;flex:1;min-height:0;min-width:0;flex-direction:column;gap:10px}
+.spotify-browser-grid{display:grid;grid-template-columns:142px minmax(0,1fr);gap:12px;flex:1;min-height:0}
+#spotifyBrowser[data-compact=true] .spotify-browser-grid{grid-template-columns:58px minmax(0,1fr)}
+.spotify-browser-nav{display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto;padding:6px;border-radius:14px;background:#11161d9c}
+.spotify-browser-nav button{min-height:48px;display:flex;align-items:center;gap:10px;text-align:left;padding:8px;border:0;background:transparent;white-space:nowrap}
+.spotify-browser-nav .icon{flex:none;width:25px;height:25px}
+.spotify-browser-nav button[aria-current=page]{background:#ffffff23;color:#fff}
+#spotifyBrowserCompact{justify-content:center;font-size:22px}
+#spotifyBrowser[data-compact=true] .spotify-browser-nav button[data-spotify-tab]{justify-content:center}
+#spotifyBrowser[data-compact=true] .spotify-browser-nav button[data-spotify-tab] span{display:none}
+.spotify-browser-content{min-width:0;min-height:0;overflow:auto;padding:16px;border-radius:14px;background:#11161d65}
+.spotify-browser-content h1{font-size:28px;margin:0 0 12px}
+.spotify-browser-content p{max-width:440px;font-size:16px;line-height:1.5;color:#d2d8d6}
+.spotify-mini{display:flex;flex:none;align-items:center;gap:12px;min-width:0;padding:7px 12px;border:1px solid #ffffff22;border-radius:14px;background:#10161cba}
+.spotify-mini-track{display:flex;flex:1;min-width:0;align-items:center;gap:10px;text-align:left;border:0;background:transparent;padding:0}
+#spotifyMiniArt{width:50px;height:50px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:#ffffff15}
+#spotifyMiniArt img,#spotifyMiniArt>svg:not(.icon){width:100%;height:100%;object-fit:cover}
+.spotify-mini-meta{display:flex;flex-direction:column;gap:4px;min-width:0}
+.spotify-mini-meta strong,.spotify-mini-meta small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spotify-mini-meta small{color:#d2d8d6}
+.spotify-mini-controls{display:flex;flex:none;gap:4px;align-items:center}
+.spotify-mini-controls button{width:43px;height:43px;display:grid;place-items:center;padding:0;border:0;background:transparent}
+.spotify-mini-controls button[data-spotify-mini=toggle]{border-radius:50%;background:#e3f1e8;color:#23372d}
+#spotifyMiniReveal{align-self:center;width:86px;height:26px;flex:none;border:0;border-radius:12px;background:#ffffff18;font-size:24px;line-height:1;padding:0;touch-action:none}
+@media(max-width:840px){.spotify-browser-grid{grid-template-columns:120px minmax(0,1fr);gap:8px}.spotify-browser-content{padding:12px}.spotify-mini{gap:6px;padding:6px 8px}.spotify-mini-controls button{width:36px;height:36px}}

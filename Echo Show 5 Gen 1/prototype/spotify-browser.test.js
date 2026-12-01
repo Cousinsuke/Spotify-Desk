@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const source=fs.readFileSync(require('node:path').join(__dirname,'app.js'),'utf8');
+new Function(source);
+const {spotifyMiniDelay,spotifyMiniSwipe}=new Function(source.match(/function spotifyMiniDelay[^\n]+/)[0]+'\n'+source.match(/function spotifyMiniSwipe[^\n]+/)[0]+'\nreturn {spotifyMiniDelay,spotifyMiniSwipe}')();
+for(const n of [5,10,20,30,60])assert.equal(spotifyMiniDelay(String(n)),n*1000);
+for(const n of ['off','1','100',null,10])assert.equal(spotifyMiniDelay(n),0);
+for(const [x,y,expected] of [[0,-40,true],[10,-50,true],[100,-50,false],[0,-20,false],[0,80,false],[0,-38,false]])assert.equal(spotifyMiniSwipe(x,y),expected);
+for(const part of ["if(queueOpen)setQueueOpen(false);if(lyricsOpen)setLyricsOpen(false)","$('spotifyWorkspace').hidden=true","workspace.hidden=false","!spotifyBrowserOpen&&!!$('seek')","musicAction(action)","if(active==='spotify')closeSpotifyBrowser(false)","if(document.hidden){clearTimeout(spotifyMiniTimer)"])assert.ok(source.includes(part),part);
+console.log('Spotify browser: 23 checks passed');
