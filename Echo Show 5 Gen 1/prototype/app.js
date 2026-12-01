@@ -426,7 +426,7 @@ async function refreshSystem(){
 function renderPage(){if(active!=='home')stopHomeMarquees();screen.dataset.page=active;renderRail();if(active==='home'){renderHome()}else if(active==='spotify'){renderSpotify();if(liveEnabled)live.refresh()}else if(active==='weather'){renderWeather()}else if(active==='glucose'){renderGlucose()}else if(active==='settings'){renderSettings()}else if(active==='calendar'){renderCalendar();refreshCalendar()}else if(active==='system'){renderSystem();refreshSystem();if(liveEnabled)live.refresh()}else{page.innerHTML='<div class="placeholder"><h1>'+apps[active]+'</h1><p>This page is planned for a later prototype increment. No live service is connected.</p><button data-page="home">Return Home</button></div>'}syncLiveProgressTimer()}
 function navigate(id){if(id!=='home'&&!enabledAppIds.includes(id))return;if(active==='spotify')closeSpotifyBrowser(false);if(glucoseObserver){glucoseObserver.disconnect();glucoseObserver=null}closeOverlay(false);if(active==='spotify'&&id!=='spotify'){setQueueOpen(false);resetLyrics();lyricsOpen=false}active=id;systemGeneration++;if(id==='system'){systemData=null;systemFailed=false;echoData=null}if(id==='calendar')calendarReset();renderPage();setRail(true);if(weather.enabled&&['home','weather'].includes(active))weather.refresh();if(glucoseLive.enabled&&['home','glucose'].includes(active)){updateLiveGlucose();glucoseLive.refresh()}}
 function closeOverlay(restore=true){closeThemedSelect(false);const previous=overlay;overlay=null;drawer.hidden=true;quick.hidden=true;$('devices').hidden=true;$('weatherDetails').hidden=true;shade.hidden=true;renderRail();if(restore){if(previous==='quick')$('quickHandle').focus();else if(previous==='devices')$('deviceSelect')?.focus();else if(previous==='weather')(page.querySelector('[data-weather-day="'+weatherDay+'"]')||page.querySelector('[data-hour-day="'+weatherDay+'"]')||$('forecastDays'))?.focus();else rail.querySelector('[data-open=drawer]')?.focus()}schedule()}
-function openOverlay(id,devicePurpose='all'){closeThemedSelect(false);overlay=id;clearTimeout(timer);shade.hidden=false;drawer.hidden=id!=='drawer';quick.hidden=id!=='quick';$('devices').hidden=id!=='devices';$('weatherDetails').hidden=id!=='weather';if(id==='drawer'){setRail(true);drawer.innerHTML='<header>Apps<button data-close aria-label="Close Apps">×</button></header><div class="app-grid">'+prefs.appLayout.order.map(a=>'<button data-page="'+a+'">'+icon(a)+apps[a]+'</button>').join('')+'</div>'}else if(id==='devices'){renderDevices(devicePurpose)}else if(id==='weather'){renderWeatherDetails()}else{renderQuick()}renderRail();(id==='drawer'?drawer:id==='devices'?$('devices'):id==='weather'?$('weatherDetails'):quick).querySelector('[data-close]')?.focus()}
+function openOverlay(id,devicePurpose='all'){closeThemedSelect(false);overlay=id;clearTimeout(timer);shade.hidden=false;drawer.hidden=id!=='drawer';quick.hidden=id!=='quick';$('devices').hidden=id!=='devices';$('weatherDetails').hidden=id!=='weather';if(id==='drawer'){setRail(true);drawer.innerHTML='<header>Apps<button data-close aria-label="Close Apps">×</button></header><div class="app-grid">'+prefs.appLayout.order.map(a=>'<button data-page="'+a+'">'+icon(a)+apps[a]+'</button>').join('')+'</div>'}else if(id==='devices'){if(devicePurpose!=='search-play')renderDevices(devicePurpose)}else if(id==='weather'){renderWeatherDetails()}else{renderQuick()}renderRail();(id==='drawer'?drawer:id==='devices'?$('devices'):id==='weather'?$('weatherDetails'):quick).querySelector('[data-close]')?.focus()}
 function selectRow(label,k,options){return '<div class="setting"><label>'+label+'</label><select aria-label="'+label+'" data-pref="'+k+'">'+options.map(([v,t])=>'<option value="'+v+'" '+(String(prefs[k])===String(v)?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'}
 function rangeRow(label,k,min,max,step,suffix,note=''){return '<div class="setting"><label>'+label+(note?'<small>'+note+'</small>':'')+'</label><input aria-label="'+label+'" type="range" data-pref="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+prefs[k]+'"><output data-output="'+k+'">'+prefs[k]+suffix+'</output></div>'}
 function homeRows(){
@@ -972,13 +972,12 @@ function openSpotifySearchDevices(row=null){
   endSpotifySearchEditing();
   if(!row){openOverlay('devices','all');return}
   const generation=spotifySearchGeneration,epoch=++spotifySearchDeviceEpoch;
-  openOverlay('devices');++deviceRequest; // invalidate the general device-list render
-  const host=$('devices');
-  const valid=()=>spotifySearchCurrent(generation)&&epoch===spotifySearchDeviceEpoch&&overlay==='devices';
-  host.replaceChildren();
+  const host=$('devices');host.replaceChildren();++deviceRequest;
+  openOverlay('devices','search-play');
+  const valid=()=>spotifySearchCurrent(generation)&&epoch===spotifySearchDeviceEpoch&&overlay==='devices'&&host.contains(note);
   const header=document.createElement('header');header.textContent='Play on…';
   const close=document.createElement('button');close.dataset.close='';close.setAttribute('aria-label','Close playback devices');close.textContent='×';header.append(close);host.append(header);
-  const note=document.createElement('p');note.className='device-note';note.textContent='Finding available Spotify devices…';host.append(note);
+  const note=document.createElement('p');note.className='device-note';note.textContent='Finding available Spotify devices…';host.append(note);close.focus();
   live.devices().then(list=>{
     if(!valid())return;
     const rows=Array.isArray(list)?list.filter(d=>normaliseEchoDevice(d.id)&&!d.restricted):[];
@@ -1055,6 +1054,7 @@ function openSpotifySearch(body){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(kind==='all'));
     b.addEventListener('click',()=>{spotifySearchFilter=kind;for(const other of filters.children)other.setAttribute('aria-pressed',String(other===b));renderSpotifySearchResults()});filters.append(b);
   }
+  $('spotifySearchForm').addEventListener('pointerdown',e=>{if(e.target.closest('button')&&document.activeElement===field)e.preventDefault()});
   $('spotifySearchForm').addEventListener('submit',e=>{e.preventDefault();submitSpotifySearch()});
   field.addEventListener('focus',beginSpotifySearchEditing);
   field.addEventListener('blur',()=>{delete screen.dataset.searchEditing;screen.style.removeProperty('--search-visible-height')});
