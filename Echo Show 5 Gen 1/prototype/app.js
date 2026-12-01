@@ -788,6 +788,7 @@ function spotifyMiniDelay(value){return ['5','10','20','30','60'].includes(value
 function spotifyMiniSwipe(dx,dy){return dy < -38&&Math.abs(dy)>Math.abs(dx)*1.4}
 function spotifyBrowserIcon(id){return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+spotifyBrowseIcons[id]+'</svg>'}
 function closeSpotifyBrowser(restore=true){
+  stopSpotifyHome();
   clearTimeout(spotifyMiniTimer);spotifyMiniTimer=null;spotifyMiniGesture=null;
   spotifyBrowserOpen=false;
   $('spotifyBrowser')?.remove();
@@ -797,9 +798,125 @@ function closeSpotifyBrowser(restore=true){
   if(button){button.innerHTML='SPOTIFY <span aria-hidden="true">›</span>';button.setAttribute('aria-label','Browse Spotify');button.setAttribute('aria-expanded','false');if(restore)button.focus({preventScroll:true})}
   if(restore)syncLiveProgressTimer();
 }
+// Spotify Home is created only while its tab is open. Pins stay local to this display.
+const spotifyPinKey='echo-spotify-home-pins-v1';
+let spotifyHomeGeneration=0,spotifyHomeAbort=null,spotifyHomeBusy=false;
+let spotifyPins=[];
+function normaliseSpotifyHomeTrack(row){
+  if(!row||typeof row.uri!=='string'||!/^spotify:track:[A-Za-z0-9]{22}$/.test(row.uri)||typeof row.title!=='string'||!row.title.trim())return null;
+  return {uri:row.uri,title:row.title.slice(0,240),artist:typeof row.artist==='string'?row.artist.slice(0,240):'',art:window.EchoAlbumPalette.approvedUrl(row.art)};
+}
+function normaliseSpotifyPins(rows){
+  if(!Array.isArray(rows))return [];
+  const seen=new Set(),out=[];
+  for(const raw of rows.slice(0,24)){const row=normaliseSpotifyHomeTrack(raw);if(row&&!seen.has(row.uri)){seen.add(row.uri);out.push(row)}if(out.length===12)break}
+  return out;
+}
+try{spotifyPins=normaliseSpotifyPins(JSON.parse(localStorage.getItem(spotifyPinKey)||'[]'))}catch{}
+function stopSpotifyHome(){
+  spotifyHomeGeneration++;spotifyHomeAbort?.abort();spotifyHomeAbort=null;
+}
+function spotifyHomeCurrent(g){
+  return g===spotifyHomeGeneration&&spotifyBrowserOpen&&spotifyBrowserTab==='home'&&!document.hidden&&!!$('spotifyHomeRows');
+}
+function spotifyHomeCanPlay(s,pc,pending){
+  return !pc&&!pending&&!!s?.connected&&!s.error&&!s.inactive&&!!s.controllable&&typeof s.deviceId==='string'&&s.deviceId.length>0;
+}
+function syncSpotifyHomeControls(){
+  const root=$('spotifyHomeRows');if(!root)return;
+  const can=liveEnabled&&spotifyHomeCanPlay(live.state,pcSelected,live.pending||spotifyHomeBusy);
+  for(const button of root.querySelectorAll('[data-home-track-play]'))button.disabled=!can;
+  const state=$('spotifyHomeDevice');
+  if(state)state.textContent=can?'Playing on: '+(live.state.device||'Spotify Connect'):pcSelected?'Switch to Wi-Fi or Echo to play tracks.':spotifyHomeBusy||live.pending?'Spotify is updating…':'Select an active Spotify Connect device to play.';
+}
+function spotifyHomeSection(id,title){
+  const section=document.createElement('section');section.className='spotify-home-section';
+  const heading=document.createElement('h2');heading.textContent=title;
+  const rows=document.createElement('div');rows.id=id;rows.className='spotify-home-track-list';
+  section.append(heading,rows);return section;
+}
+function spotifyHomeMessage(node,text){
+  const p=document.createElement('p');p.className='spotify-home-message';p.textContent=text;node.replaceChildren(p);
+}
+function renderSpotifyHomeRows(node,rows,empty){
+  if(!node)return;
+  node.replaceChildren();
+  if(!rows.length){spotifyHomeMessage(node,empty);return}
+  for(const row of rows){
+    const card=document.createElement('div');card.className='spotify-home-track';
+    const play=document.createElement('button');play.type='button';play.dataset.homeTrackPlay=row.uri;play.className='spotify-home-play';play.setAttribute('aria-label','Play '+row.title);
+    const art=document.createElement('span');art.className='spotify-home-art';art.innerHTML=icon('spotify');
+    if(row.art){const img=document.createElement('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{if(art.isConnected)art.innerHTML=icon('spotify')};img.src=row.art;art.replaceChildren(img)}
+    const meta=document.createElement('span');meta.className='spotify-home-meta';
+    const title=document.createElement('strong'),artist=document.createElement('small');title.textContent=row.title;artist.textContent=row.artist;meta.append(title,artist);play.append(art,meta);
+    const pin=document.createElement('button');pin.type='button';pin.className='spotify-home-pin';pin.dataset.homeTrackPin=row.uri;
+    const updatePin=()=>{const on=spotifyPins.some(p=>p.uri===row.uri);pin.textContent=on?'★':'☆';pin.setAttribute('aria-pressed',String(on));pin.setAttribute('aria-label',(on?'Unpin ':'Pin ')+row.title)};
+    updatePin();
+    pin.addEventListener('click',()=>{
+      const existing=spotifyPins.some(p=>p.uri===row.uri);
+      if(!existing&&spotifyPins.length>=12){$('spotifyHomeStatus').textContent='Up to 12 pinned tracks. Unpin one first.';return}
+      spotifyPins=existing?spotifyPins.filter(p=>p.uri!==row.uri):[...spotifyPins,row];
+      try{localStorage.setItem(spotifyPinKey,JSON.stringify(spotifyPins))}catch{$('spotifyHomeStatus').textContent='Pins could not be saved on this display.'}
+      renderSpotifyHomeRows($('spotifyHomePinned'),spotifyPins,'Pin a track using the star.');
+      for(const b of $('spotifyHomeRows').querySelectorAll('[data-home-track-pin]')){
+        const on=spotifyPins.some(p=>p.uri===b.dataset.homeTrackPin);b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Unpin track':'Pin track');
+      }
+      syncSpotifyHomeControls();
+    });
+    play.addEventListener('click',async()=>{
+      if(play.disabled||overlay||themedSelectOpen||document.hidden||!spotifyHomeCanPlay(live.state,pcSelected,live.pending||spotifyHomeBusy))return;
+      const generation=spotifyHomeGeneration;spotifyHomeBusy=true;syncSpotifyHomeControls();
+      $('spotifyHomeStatus').textContent='Starting track…';
+      let result;try{result=await live.command('play_track',row.uri)}finally{spotifyHomeBusy=false;syncSpotifyHomeControls()}
+      if(!spotifyHomeCurrent(generation))return;
+      if(result?.ok===true)closeSpotifyBrowser();
+      else $('spotifyHomeStatus').textContent=live.message||'Track could not be started. Check the playback device.';
+    });
+    card.append(play,pin);node.append(card);
+  }
+  syncSpotifyHomeControls();
+}
+async function loadSpotifyHome(){
+  stopSpotifyHome();
+  const generation=spotifyHomeGeneration,controller=new AbortController();spotifyHomeAbort=controller;
+  for(const [source,id] of [['top','spotifyHomeTop'],['recent','spotifyHomeRecent']]){
+    if(!spotifyHomeCurrent(generation))break;
+    const node=$(id);spotifyHomeMessage(node,'Loading…');
+    const timeout=setTimeout(()=>controller.abort(),14000);
+    try{
+      const r=await fetch('/api/spotify/home/'+source,{signal:controller.signal,cache:'no-store',credentials:'same-origin',headers:{'X-Desk-Preview':'1'}});
+      if(!r.ok)throw Error('Spotify Home unavailable (HTTP '+r.status+').');
+      const data=await r.json();if(!Array.isArray(data.items))throw Error('Invalid response');
+      if(spotifyHomeCurrent(generation))renderSpotifyHomeRows(node,normaliseSpotifyPins(data.items),'No tracks available yet.');
+    }catch(e){if(spotifyHomeCurrent(generation))spotifyHomeMessage(node,controller.signal.aborted?'Request timed out. Use Refresh.':'Unable to load. Use Refresh.')}
+    finally{clearTimeout(timeout)}
+    if(controller.signal.aborted)break;
+  }
+  if(spotifyHomeCurrent(generation)&&controller.signal.aborted){const recent=$('spotifyHomeRecent');if(recent?.textContent==='Waiting…')spotifyHomeMessage(recent,'Use Refresh to load recently played.')}
+  if(spotifyHomeAbort===controller)spotifyHomeAbort=null;
+}
+function openSpotifyHome(body){
+  if(!liveEnabled){body.querySelector('p').textContent='Connect Spotify to load your music.';return}
+  body.replaceChildren();
+  const head=document.createElement('div');head.className='spotify-home-heading';
+  const title=document.createElement('h1');title.textContent='Spotify Home';
+  const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Refresh';refresh.addEventListener('click',()=>loadSpotifyHome());
+  head.append(title,refresh);
+  const device=document.createElement('p');device.id='spotifyHomeDevice';
+  const status=document.createElement('p');status.id='spotifyHomeStatus';status.setAttribute('role','status');
+  const root=document.createElement('div');root.id='spotifyHomeRows';
+  root.append(spotifyHomeSection('spotifyHomePinned','Pinned'),spotifyHomeSection('spotifyHomeTop','Your favourites'),spotifyHomeSection('spotifyHomeRecent','Recently played'));
+  body.append(head,device,status,root);
+  renderSpotifyHomeRows($('spotifyHomePinned'),spotifyPins,'Pin a track using the star.');
+  spotifyHomeMessage($('spotifyHomeRecent'),'Waiting…');syncSpotifyHomeControls();loadSpotifyHome();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!spotifyBrowserOpen||spotifyBrowserTab!=='home')return;
+  if(document.hidden)stopSpotifyHome();else if($('spotifyHomeRows'))loadSpotifyHome();
+});
 function renderSpotifyBrowserTab(id){
   if(!spotifyBrowserOpen||!spotifyBrowserTabs.includes(id))return;
-  spotifyBrowserTab=id;
+  stopSpotifyHome();spotifyBrowserTab=id;
   for(const b of $('spotifyBrowser').querySelectorAll('[data-spotify-tab]')){
     if(b.dataset.spotifyTab===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   }
@@ -809,6 +926,7 @@ function renderSpotifyBrowserTab(id){
   const title=document.createElement('h1'),message=document.createElement('p');
   title.textContent=info[0];message.textContent=info[1];body.append(title,message);
   body.scrollTop=0;
+  if(id==='home')openSpotifyHome(body);
 }
 function scheduleSpotifyMini(){
   clearTimeout(spotifyMiniTimer);spotifyMiniTimer=null;
@@ -830,6 +948,7 @@ function showSpotifyMini(){
 }
 function syncSpotifyMini(){
   if(!spotifyBrowserOpen||!$('spotifyMini'))return;
+  syncSpotifyHomeControls();
   const source=!liveEnabled?'sample':pcSelected?'pc':'spotify';
   const track=music.tracks[playback.index];
   const s=source==='sample'?{connected:true,title:track.title,artist:track.artist,playing:playback.playing}:source==='pc'?{...pcState,inactive:!pcState.hasPlayback}:live.state;

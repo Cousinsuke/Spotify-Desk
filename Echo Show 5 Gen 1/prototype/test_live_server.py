@@ -20,6 +20,7 @@ class LocalTests(unittest.TestCase):
         s.playback_cache=None
         s.devices_cache=None
         s.saved_cache.clear()
+        s.home_cache.clear()
         s.last_snapshot=None
         s.last_seen=None
         s.resume_blocked=False
@@ -52,6 +53,33 @@ class LocalTests(unittest.TestCase):
             for code in (401,403,404,429,502):
                 upstream.side_effect=s.ApiError(code,"private error")
                 self.assertEqual(self.client.get(path+"recent",base_url=self.url,headers=self.headers).json,{"feature":"recent","status":code,"available":False})
+
+    def test_home_sources_and_cache(self):
+        s.token={"access_token":"synthetic"}
+        item={"type":"track","name":"Test","uri":"spotify:track:"+"A"*22,"artists":[{"name":"Artist"}]}
+        with patch.object(s,"spotify",return_value={"items":[item,item,{"type":"track","name":"Local","is_local":True,"uri":item["uri"]}]}) as upstream:
+            path="/api/spotify/home/top"
+            self.assertEqual(self.client.get(path,base_url=self.url).status_code,403)
+            self.assertEqual(self.client.get(path+"?url=x",base_url=self.url,headers=self.headers).status_code,403)
+            for _ in range(2):
+                self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).json,{"items":[{"title":"Test","artist":"Artist","art":"","uri":item["uri"]}]})
+            upstream.assert_called_once_with("GET","/me/top/tracks",{"limit":12,"time_range":"short_term"})
+            s.token={"access_token":"different"}
+            upstream.return_value={"items":[{"track":item}]}
+            self.assertEqual(len(self.client.get("/api/spotify/home/recent",base_url=self.url,headers=self.headers).json["items"]),1)
+            upstream.return_value={"items":[]}
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).json,{"items":[]})
+            s.token=None
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).status_code,401)
+
+    def test_play_track_explicit_active_device(self):
+        uri="spotify:track:"+"A"*22
+        path="/api/spotify/command"
+        with patch.object(s,"player",return_value={"device":{"id":"d","is_active":True}}),patch.object(s,"spotify") as upstream:
+            for value,device,status in (("invalid","d",400),(uri,"other",409),(uri,"d",200)):
+                r=self.client.post(path,base_url=self.url,headers=self.headers,json={"action":"play_track","value":value,"device":device})
+                self.assertEqual(r.status_code,status)
+            upstream.assert_called_once_with("PUT","/me/player/play",{"device_id":"d"},{"uris":[uri]})
 
     def test_queue_boundary_and_minimal_payload(self):
         path="/api/spotify/queue"

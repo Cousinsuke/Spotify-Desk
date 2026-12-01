@@ -419,6 +419,51 @@ def spotify_queue():
     rows=[row for row in (queue_track(item) for item in result["queue"][:30]) if row]
     return jsonify(current=queue_track(result.get("currently_playing")),queue=rows)
 
+# Small, account-session-bound in-memory cache. No listening history written to disk.
+home_cache={}
+HOME_SOURCES={
+    "top":("/me/top/tracks",{"limit":12,"time_range":"short_term"},300),
+    "recent":("/me/player/recently-played",{"limit":20},60),
+}
+
+def home_track(item):
+    if not isinstance(item,dict) or item.get("type")!="track" or item.get("is_local") or item.get("is_playable") is False:
+        return None
+    uri=item.get("uri")
+    if not isinstance(uri,str) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",uri):
+        return None
+    row=queue_track(item)
+    return {**row,"uri":uri} if row else None
+
+def home_tracks(data,recent=False):
+    if not isinstance(data,dict) or not isinstance(data.get("items"),list):
+        raise ApiError(502,"Invalid Spotify Home response.")
+    rows=[];seen=set()
+    for raw in data["items"][:20]:
+        item=raw.get("track") if recent and isinstance(raw,dict) else raw
+        row=home_track(item)
+        if row and row["uri"] not in seen:
+            seen.add(row["uri"]);rows.append(row)
+        if len(rows)>=12:break
+    return rows
+
+@app.get("/api/spotify/home/top")
+@app.get("/api/spotify/home/recent")
+def spotify_home():
+    if request.remote_addr!=HOST or request.args:
+        raise ApiError(403,"Local Spotify Home request required.")
+    if not token:
+        home_cache.clear()
+        raise ApiError(401,"Spotify not connected.")
+    source=request.path.rsplit("/",1)[-1]
+    path,params,ttl=HOME_SOURCES[source]
+    cached=home_cache.get(source)
+    if cached and cached[0] is token and time.monotonic()-cached[1]<ttl:
+        return jsonify(items=cached[2])
+    rows=home_tracks(spotify("GET",path,params),source=="recent")
+    home_cache[source]=(token,time.monotonic(),rows)
+    return jsonify(items=rows)
+
 @app.get("/api/spotify/state")
 def state():
     global last_snapshot,last_seen,resume_blocked,spotify_health
@@ -509,9 +554,20 @@ def command():
     data=request.get_json(silent=True)
     if not isinstance(data,dict):raise ApiError(400,"Invalid command.")
     a,v=data.get("action"),data.get("value")
-    if a not in ("device","save","toggle","next","previous","seek","shuffle","repeat","volume"):
+    if a not in ("device","save","toggle","next","previous","seek","shuffle","repeat","volume","play_track"):
         raise ApiError(400,"Invalid command.")
     diagnostic("command", action=a, desired=v if a=="toggle" and type(v) is bool else "-")
+    if a=="play_track":
+        expected=data.get("device")
+        if (not isinstance(v,str) or not re.fullmatch(r"spotify:track:[A-Za-z0-9]{22}",v)
+                or not isinstance(expected,str) or not 0<len(expected)<=256):
+            raise ApiError(400,"Invalid track or device.")
+        p=player(True);playback_cache=None;d=p.get("device") or {}
+        if d.get("id")!=expected or d.get("is_active") is not True or d.get("is_restricted"):
+            raise ApiError(409,"Select an active playback device first.")
+        spotify("PUT","/me/player/play",{"device_id":expected},{"uris":[v]})
+        playback_cache=None
+        return jsonify(ok=True)
     if a=="volume":
         expected=data.get("device")
         if (type(v) is not int or not -25<=v<=25 or v==0 or v%5!=0

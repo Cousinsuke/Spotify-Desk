@@ -625,3 +625,24 @@ html[data-device-gateway="1"] #demo{display:none}
 .spotify-mini-controls button[data-spotify-mini=toggle]{border-radius:50%;background:#e3f1e8;color:#23372d}
 #spotifyMiniReveal{align-self:center;width:86px;height:26px;flex:none;border:0;border-radius:12px;background:#ffffff18;font-size:24px;line-height:1;padding:0;touch-action:none}
 @media(max-width:840px){.spotify-browser-grid{grid-template-columns:120px minmax(0,1fr);gap:8px}.spotify-browser-content{padding:12px}.spotify-mini{gap:6px;padding:6px 8px}.spotify-mini-controls button{width:36px;height:36px}}
+
+/* Spotify Home: lazy artwork, independently scrollable content, bounded lists. */
+.spotify-home-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.spotify-home-heading h1{margin:0}
+.spotify-home-heading button{font-size:13px;padding:7px 11px;min-height:36px}
+#spotifyHomeDevice,#spotifyHomeStatus{font-size:12px;margin:5px 0;color:#d1d8d4}
+#spotifyHomeStatus:empty{display:none}
+.spotify-home-section{margin:14px 0}
+.spotify-home-section h2{font-size:19px;margin:0 0 7px}
+.spotify-home-track-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.spotify-home-track{display:flex;min-width:0;align-items:center;gap:2px;background:#ffffff0b;border-radius:9px}
+.spotify-home-play{display:flex;min-width:0;flex:1;gap:8px;align-items:center;padding:6px;border:0;background:none;text-align:left}
+.spotify-home-art{display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:6px;overflow:hidden;background:#ffffff12}
+.spotify-home-art img{width:100%;height:100%;object-fit:cover}
+.spotify-home-meta{display:flex;flex-direction:column;min-width:0;gap:3px}
+.spotify-home-meta strong,.spotify-home-meta small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spotify-home-meta strong{font-size:13px}.spotify-home-meta small{font-size:11px;color:#cbd3cf}
+.spotify-home-pin{width:35px;height:42px;flex:none;padding:0;border:0;background:none;font-size:24px}
+.spotify-home-pin[aria-pressed=true]{color:#1ed760}
+.spotify-home-message{grid-column:1/-1;font-size:14px!important;margin:5px 0}
+@media(max-width:840px){.spotify-home-track-list{grid-template-columns:repeat(2,minmax(0,1fr))}.spotify-home-art{width:36px;height:36px}.spotify-home-pin{width:30px}}

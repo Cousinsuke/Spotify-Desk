@@ -117,7 +117,7 @@ class LiveGatewayTests(GatewayTests):
         self.assertEqual(self.calls,[])
     def test_live_allowlist(self):
         self.pair()
-        expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/pc/state",
+        expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/pc/state",
                   "/api/weather","/api/glucose","/api/calendar","/api/system"}
         self.assertEqual(g.LIVE_GET,expected)
         for path in expected:
@@ -137,6 +137,20 @@ class LiveGatewayTests(GatewayTests):
         g.revoke(self.path)
         self.assertEqual(self.req(path,headers=h).status_code,401)
         self.assertEqual(self.calls,[("GET",path,{},None)])
+
+    def test_home_and_play_track_boundary(self):
+        self.pair()
+        h={"X-Desk-Preview":"1","Origin":self.base}
+        for path in ("/api/spotify/home/top","/api/spotify/home/recent"):
+            self.assertEqual(self.req(path,headers=h).status_code,200)
+            self.assertEqual(self.req(path+"?url=https://example.com",headers=h).status_code,400)
+            self.assertEqual(self.req(path,"POST",headers=h,json={}).status_code,405)
+        uri="spotify:track:"+"A"*22
+        for value,device in ((uri,None),("spotify:album:"+"A"*22,"d"),("https://example.com","d")):
+            self.assertEqual(self.req("/api/spotify/command","POST",headers=h,json={"action":"play_track","value":value,"device":device}).status_code,400)
+        self.assertEqual(self.req("/api/spotify/command","POST",headers=h,json={"action":"play_track","value":uri,"device":"d"}).status_code,200)
+        g.revoke(self.path)
+        self.assertEqual(self.req("/api/spotify/home/top",headers=h).status_code,401)
 
     def test_queue_read_only(self):
         self.pair()
