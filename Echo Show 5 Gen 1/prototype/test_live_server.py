@@ -81,6 +81,33 @@ class LocalTests(unittest.TestCase):
                 self.assertEqual(r.status_code,status)
             upstream.assert_called_once_with("PUT","/me/player/play",{"device_id":"d"},{"uris":[uri]})
 
+    def test_search_query_and_result_bounds(self):
+        path="/api/spotify/search"
+        with patch.object(s,"spotify") as upstream:
+            self.assertEqual(self.client.get(path+"?q=x",base_url=self.url).status_code,403)
+            for query in ("","?q=","?q=a&q=b","?q=x&url=x","?q="+"x"*101,"?q=a%00b"):
+                self.assertEqual(self.client.get(path+query,base_url=self.url,headers=self.headers).status_code,400)
+            self.assertEqual(self.client.get(path+"?q=x",base_url=self.url,headers=self.headers).status_code,401)
+            upstream.assert_not_called()
+            s.token={"access_token":"synthetic"}
+            track={"type":"track","uri":"spotify:track:"+"A"*22,"name":"Test","artists":[{"name":"Artist"}]}
+            album={"type":"album","uri":"spotify:album:"+"B"*22,"name":"Album","artists":[{"name":"Artist"}]}
+            upstream.return_value={"tracks":{"items":[track,track,None,{"type":"track","uri":"bad","name":"Bad"}]},"albums":{"items":[album]},"artists":{"items":[None]}}
+            response=self.client.get(path+"?q=drum%20bass",base_url=self.url,headers=self.headers)
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(response.json["results"]["track"],[{"kind":"track","uri":track["uri"],"title":"Test","artist":"Artist","art":""}])
+            self.assertEqual(response.json["results"]["album"][0]["uri"],album["uri"])
+            self.assertEqual(response.json["results"]["artist"],[])
+            upstream.assert_called_once_with("GET","/search",{"q":"drum bass","type":"track,artist,album,playlist","limit":10})
+
+    def test_search_upstream_errors(self):
+        s.token={"access_token":"synthetic"}
+        path="/api/spotify/search?q=test"
+        with patch.object(s,"spotify",return_value=None) as upstream:
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).status_code,502)
+            upstream.side_effect=s.ApiError(429,"Rate limited")
+            self.assertEqual(self.client.get(path,base_url=self.url,headers=self.headers).status_code,429)
+
     def test_queue_boundary_and_minimal_payload(self):
         path="/api/spotify/queue"
         with patch.object(s,"spotify") as upstream:

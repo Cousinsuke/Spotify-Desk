@@ -131,7 +131,7 @@ def config(state):
     return validate_network(data["bind"],data["network"])
 
 
-LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system"))
+LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system"))
 LIVE_POST="/api/spotify/command"
 PC_POST="/api/pc/command"
 POST_ROUTES=frozenset((LIVE_POST,PC_POST))
@@ -155,6 +155,11 @@ def switch_live(state,enabled):
     revoke(state/"devices.sqlite")
 
 def query_for(path,args):
+    if path=="/api/spotify/search":
+        q=args.get("q","").strip()
+        if set(args)=={"q"} and len(args.getlist("q"))==1 and 1<=len(q)<=100 and not any(ord(c)<32 or ord(c)==127 for c in q):
+            return {"q":q}
+        raise ValueError("Invalid search query")
     if not args:return {}
     if path=="/api/spotify/state":
         if set(args)=={"fresh"} and args.getlist("fresh")==["1"]:

@@ -117,13 +117,14 @@ class LiveGatewayTests(GatewayTests):
         self.assertEqual(self.calls,[])
     def test_live_allowlist(self):
         self.pair()
-        expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/pc/state",
+        expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/pc/state",
                   "/api/weather","/api/glucose","/api/calendar","/api/system"}
         self.assertEqual(g.LIVE_GET,expected)
         for path in expected:
             self.assertEqual(self.req(path).status_code,403)
-            self.assertEqual(self.req(path,headers={"X-Desk-Preview":"1"}).json,{"synthetic":True})
-        self.assertCountEqual(self.calls,[("GET",path,{},None) for path in expected])
+            target=path+"?q=synthetic" if path=="/api/spotify/search" else path
+            self.assertEqual(self.req(target,headers={"X-Desk-Preview":"1"}).json,{"synthetic":True})
+        self.assertCountEqual(self.calls,[("GET",path,{"q":"synthetic"} if path=="/api/spotify/search" else {},None) for path in expected])
         self.assertEqual(self.req("/api/calendar?month=2026-11-01",headers={"X-Desk-Preview":"1"}).status_code,200)
         self.assertEqual(self.calls[-1][2],{"month":"2026-11-01"})
         self.assertEqual(self.req("/api/calendar?url=http://example.com",headers={"X-Desk-Preview":"1"}).status_code,400)
@@ -151,6 +152,17 @@ class LiveGatewayTests(GatewayTests):
         self.assertEqual(self.req("/api/spotify/command","POST",headers=h,json={"action":"play_track","value":uri,"device":"d"}).status_code,200)
         g.revoke(self.path)
         self.assertEqual(self.req("/api/spotify/home/top",headers=h).status_code,401)
+
+    def test_search_boundary(self):
+        self.pair()
+        h={"X-Desk-Preview":"1","Origin":self.base};path="/api/spotify/search"
+        for query in ("","?q=","?q=a&q=b","?q=a&url=x","?q="+"x"*101,"?q=a%00b"):
+            self.assertEqual(self.req(path+query,headers=h).status_code,400)
+        self.assertEqual(self.req(path+"?q=drum%20bass",headers=h).status_code,200)
+        self.assertEqual(self.calls,[("GET",path,{"q":"drum bass"},None)])
+        self.assertEqual(self.req(path+"?q=test","POST",headers=h,json={}).status_code,405)
+        g.revoke(self.path)
+        self.assertEqual(self.req(path+"?q=test",headers=h).status_code,401)
 
     def test_queue_read_only(self):
         self.pair()

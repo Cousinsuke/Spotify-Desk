@@ -464,6 +464,51 @@ def spotify_home():
     home_cache[source]=(token,time.monotonic(),rows)
     return jsonify(items=rows)
 
+SEARCH_TYPES=("track","artist","album","playlist")
+
+def search_summary(item,kind):
+    if not isinstance(item,dict) or item.get("type")!=kind:
+        return None
+    if kind=="track":
+        row=home_track(item)
+        return {**row,"kind":kind} if row else None
+    uri=item.get("uri");name=item.get("name")
+    if (not isinstance(uri,str) or not re.fullmatch(r"spotify:"+kind+r":[A-Za-z0-9]{22}",uri)
+            or not isinstance(name,str) or not name.strip()):
+        return None
+    artists=item.get("artists")
+    subtitle=", ".join(a["name"][:160] for a in artists[:10] if isinstance(a,dict) and isinstance(a.get("name"),str)) if isinstance(artists,list) else ""
+    if kind=="playlist" and isinstance(item.get("owner"),dict):
+        subtitle=item["owner"].get("display_name") or ""
+    try: art=safe_art(item)
+    except (TypeError,ValueError,AttributeError,KeyError): art=""
+    return {"kind":kind,"uri":uri,"title":name[:240],"artist":subtitle[:240] if isinstance(subtitle,str) else "","art":art[:1024]}
+
+@app.get("/api/spotify/search")
+def spotify_search():
+    if request.remote_addr!=HOST:
+        raise ApiError(403,"Local search request required.")
+    q=request.args.get("q","").strip()
+    if (set(request.args)!={"q"} or len(request.args.getlist("q"))!=1
+            or not 1<=len(q)<=100 or any(ord(c)<32 or ord(c)==127 for c in q)):
+        raise ApiError(400,"Invalid search query.")
+    if not token:raise ApiError(401,"Spotify not connected.")
+    data=spotify("GET","/search",{"q":q,"type":",".join(SEARCH_TYPES),"limit":10})
+    if not isinstance(data,dict):raise ApiError(502,"Invalid search response.")
+    results={}
+    for kind in SEARCH_TYPES:
+        section=data.get(kind+"s")
+        items=section.get("items") if isinstance(section,dict) else None
+        if not isinstance(items,list):
+            results[kind]=[];continue
+        rows=[];seen=set()
+        for item in items[:10]:
+            row=search_summary(item,kind)
+            if row and row["uri"] not in seen:
+                rows.append(row);seen.add(row["uri"])
+        results[kind]=rows
+    return jsonify(results=results)
+
 @app.get("/api/spotify/state")
 def state():
     global last_snapshot,last_seen,resume_blocked,spotify_health
