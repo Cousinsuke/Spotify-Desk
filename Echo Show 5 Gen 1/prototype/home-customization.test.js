@@ -87,7 +87,7 @@ assert.ok(!source.includes('home-summary-row'));
 assert.ok(!source.includes('homeSpotifyStatus'));
 assert.ok(!css.includes('.home-rich{'));
 assert.ok(css.includes('.home-weather-main{display:flex'));
-assert.ok(css.includes('#homeGlucoseTrend{font-size:.68em'));
+assert.ok(css.includes('#homeGlucoseTrend{font-size:1em'));
 assert.ok(source.includes("homeText('homeWeatherTemp',weather.current.temp+'°')"));
 assert.ok(source.includes("homeText('homeGlucoseNumber',available?s.latest.mmol.toFixed(1):'Not live')"));
 const orderIds=o.homeOrder.map(([id])=>id);

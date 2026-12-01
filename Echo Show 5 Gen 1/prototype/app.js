@@ -248,19 +248,27 @@ function homeWidgetMarkup(w,hero){
     '<span class="home-spotify-copy">'+heading('homeSpotifyLabel')+viewport('homeTrack','strong')+(prefs.homeArtist==='on'?viewport('homeArtist'):'')+'</span>';
   return '<button class="tile" data-page="'+w.id+'" data-size="'+w.size+'" aria-label="Open '+apps[w.id]+'">'+body+'</button>';
 }
+// Historical Spotify metadata is display-only; never imply active playback.
+function homeSpotifyDisplay(s,source='spotify'){
+  const pc=source==='pc',available=!!s.connected&&!s.error&&!s.inactive;
+  const historical=source==='spotify'&&!!s.connected&&!s.error&&!!s.inactive&&!!s.title;
+  const showTrack=available||historical;
+  const title=showTrack?(s.title||'No playback'):(s.connected?(s.inactive?'No active playback':'Playback unavailable'):(pc?'PC disconnected':'Spotify not connected'));
+  return {available,showTrack,title,artist:showTrack?s.artist||'':''};
+}
 function updateHomeSpotify(s,source='spotify'){
   if(!$('homeTrack'))return;
-  const sample=source==='sample',pc=source==='pc',available=!!s.connected&&!s.error&&!s.inactive;
-  const title=available?(s.title||'No playback'):(s.connected?(s.inactive?'No active playback':'Playback unavailable'):(pc?'PC disconnected':'Spotify not connected'));
+  const sample=source==='sample';
+  const {available,showTrack,title,artist}=homeSpotifyDisplay(s,source);
   homeText('homeTrack',title);
-  homeText('homeArtist',available?s.artist||'':'');
+  homeText('homeArtist',artist);
   const label=$('homeSpotifyLabel');
   if(label){label.hidden=!sample&&prefs.homeHeadings==='off';homeText('homeSpotifyLabel',sample?'Spotify · sample':'Spotify')}
   updateHomeTransport(s,source,available);
   updateHomeProgress();
   const art=$('homeArt');
   if(!art)return;
-  const url=!sample&&available?window.EchoAlbumPalette.approvedUrl(s.art):'';
+  const url=!sample&&showTrack?window.EchoAlbumPalette.approvedUrl(s.art):'';
   const key=sample?'sample:'+playback.index:url;
   if(art.dataset.key===key&&art.firstChild)return;
   art.dataset.key=key;art.innerHTML=icon('spotify');
@@ -864,6 +872,24 @@ function paintGlucose(){
  svg.innerHTML=result.svg;
  svg.setAttribute('aria-label',(glucoseLive.enabled?'Received ':'Synthetic ')+glucoseHours+'-hour glucose graph, display band 4 to 7 mmol/L, local time axis');const empty=$('glucoseEmpty');if(empty)empty.hidden=!result.noData;
 }
+// Fixed SVG paths keep trend arrows thick and legible, independent of the font.
+function glucoseTrendIcon(arrow){
+ const directions={'↑':[0,'Rising'],'↑↑':[0,'Rising rapidly'],'↗':[45,'Rising gradually'],'→':[90,'Steady'],'↘':[135,'Falling gradually'],'↓':[180,'Falling'],'↓↓':[180,'Falling rapidly']};
+ if(!Object.prototype.hasOwnProperty.call(directions,arrow))return null;
+ const [rotation,label]=directions[arrow],double=arrow.length===2;
+ const path='<path d="M12 20V4M5 11l7-7 7 7" transform="rotate('+rotation+' 12 12)"/>';
+ const shapes=double?'<g transform="translate(0 0)">'+path+'</g><g transform="translate(18 0)">'+path+'</g>':path;
+ return {label,double,svg:'<svg viewBox="0 0 '+(double?42:24)+' 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">'+shapes+'</svg>'};
+}
+function renderGlucoseTrend(el,arrow){
+ if(!el)return;
+ const icon=glucoseTrendIcon(arrow);
+ el.hidden=!icon;
+ if(!icon){el.removeAttribute('aria-label');el.removeAttribute('data-double');el.replaceChildren();delete el.dataset.trend;return}
+ if(el.dataset.trend===arrow)return;
+ el.dataset.trend=arrow;el.dataset.double=String(icon.double);
+ el.setAttribute('role','img');el.setAttribute('aria-label',icon.label);el.innerHTML=icon.svg;
+}
 function updateHomeGlucose(){
  const label=$('homeGlucoseLabel'),reading=$('homeGlucose');if(!label||!reading)return;
  const s=glucoseData,shown=s.status==='live'||s.status==='sample';
@@ -873,7 +899,7 @@ function updateHomeGlucose(){
  const available=!!(shown&&s.latest);
  homeText('homeGlucoseNumber',available?s.latest.mmol.toFixed(1):'Not live');
  const trend=$('homeGlucoseTrend'),arrow=available?s.latest.arrow||'':'';
- if(trend){trend.hidden=!arrow;homeText('homeGlucoseTrend',arrow)}
+ renderGlucoseTrend(trend,arrow);
  reading.dataset.available=String(available);
 }
 function glucoseAge(){
@@ -889,7 +915,7 @@ function updateGlucoseReading(){
  if(status){status.textContent=glucoseLive.label(s.status)+(s.status==='stale'&&p?' · '+Math.floor(s.ageSeconds/60)+' min old':'');status.dataset.status=s.status}
  const value=$('glucoseValue'),arrow=$('glucoseArrow'),age=$('glucoseAge');
  if(value)value.textContent=p?p.mmol.toFixed(1):'--';
- if(arrow){arrow.textContent=p?.arrow||'';arrow.hidden=!p?.arrow||s.status==='stale'}
+ renderGlucoseTrend(arrow,s.status==='stale'?'':p?.arrow||'');
  if(age)age.textContent=glucoseAge();
 }
 function renderGlucose(){
