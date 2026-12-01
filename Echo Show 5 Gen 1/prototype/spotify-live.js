@@ -79,6 +79,7 @@ api.command=async(action,value,expectedDevice=null)=>{
     if(inFlight)await inFlight;
     result=await request('/api/spotify/command',{method:'POST',body:JSON.stringify(payload)});
     ok=true;
+    if(result?.shuffleConfirmed===false)warn('Playback started; shuffle setting was not confirmed.');
     if(override)override.expires=performance.now()+(['next','previous'].includes(action)?7000:3500);
   }catch(e){
     override=null;state=prior;received=priorReceived;freezeAt=null;warn(e.message);
