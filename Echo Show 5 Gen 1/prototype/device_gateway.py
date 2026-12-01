@@ -254,10 +254,16 @@ def query_for(path,args):
         return {"month":args["month"]}
     raise ValueError("Invalid query")
 
+def queue_next_body(data):
+    value=data.get("value");uri=data.get("uri");device=data.get("device")
+    if any(not isinstance(v,str) or not re.fullmatch(r"spotify:(track|episode):[A-Za-z0-9]{22}",v) for v in (value,uri)) or value==uri or not isinstance(device,str) or not 0<len(device)<=256:
+        raise ValueError("Invalid queued track or device")
+    return data
+
 def command_body(data):
     if not isinstance(data,dict) or set(data)-{"action","value","uri","device"}:raise ValueError("Invalid command")
     action=data.get("action")
-    if action not in ("toggle","next","previous","seek","shuffle","repeat","save","device","volume","play_track","play_track_selected","play_collection","play_collection_selected"):raise ValueError("Invalid action")
+    if action not in ("toggle","next","previous","seek","shuffle","repeat","save","device","volume","play_track","play_track_selected","play_collection","play_collection_selected","queue_next"):raise ValueError("Invalid action")
     for key in ("uri","device"):
         value=data.get(key)
         if value is not None and (not isinstance(value,str) or len(value)>256):raise ValueError("Invalid target")
@@ -270,6 +276,7 @@ def command_body(data):
     if action in ("play_collection","play_collection_selected"):
         collection_body(value)
         if not data.get("device"):raise ValueError("Invalid device")
+    if action=="queue_next":return queue_next_body(data)
     if action not in ("toggle","seek","device","volume","play_track","play_track_selected","play_collection","play_collection_selected") and value is not None and type(value) is not bool:raise ValueError("Invalid value")
     return data
 

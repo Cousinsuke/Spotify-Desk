@@ -416,8 +416,16 @@ def spotify_queue():
     if result is None: return jsonify(current=None,queue=[])
     if not isinstance(result,dict) or not isinstance(result.get("queue"),list):
         raise ApiError(502,"Spotify returned an invalid queue.")
-    rows=[row for row in (queue_track(item) for item in result["queue"][:30]) if row]
-    return jsonify(current=queue_track(result.get("currently_playing")),queue=rows)
+    def summary(item,position=None):
+        row=queue_track(item)
+        if not row:return None
+        uri=item.get("uri")
+        if isinstance(uri,str) and re.fullmatch(r"spotify:(track|episode):[A-Za-z0-9]{22}",uri) and not item.get("is_local"):
+            row["uri"]=uri
+            if position is not None:row["position"]=position
+        return row
+    rows=[row for row in (summary(item,i) for i,item in enumerate(result["queue"][:30])) if row]
+    return jsonify(current=summary(result.get("currently_playing")),queue=rows)
 
 # Small, account-session-bound in-memory cache. No listening history written to disk.
 home_cache={}
@@ -787,15 +795,38 @@ def lyrics_state():
 def list_devices():
     return jsonify(devices=devices())
 
+def queue_next_body(data):
+    value=data.get("value");uri=data.get("uri");device=data.get("device")
+    if any(not isinstance(v,str) or not re.fullmatch(r"spotify:(track|episode):[A-Za-z0-9]{22}",v) for v in (value,uri)) or value==uri or not isinstance(device,str) or not 0<len(device)<=256:
+        raise ValueError("Invalid queued track or device")
+    return data
+
 @app.post("/api/spotify/command")
 def command():
     global playback_cache,devices_cache,last_snapshot,last_seen,resume_blocked
     data=request.get_json(silent=True)
     if not isinstance(data,dict):raise ApiError(400,"Invalid command.")
     a,v=data.get("action"),data.get("value")
-    if a not in ("device","save","toggle","next","previous","seek","shuffle","repeat","volume","play_track","play_track_selected","play_collection","play_collection_selected"):
+    if a not in ("device","save","toggle","next","previous","seek","shuffle","repeat","volume","play_track","play_track_selected","play_collection","play_collection_selected","queue_next"):
         raise ApiError(400,"Invalid command.")
     diagnostic("command", action=a, desired=v if a=="toggle" and type(v) is bool else "-")
+    if a=="queue_next":
+        try:queue_next_body(data)
+        except ValueError:raise ApiError(400,"Invalid queued track or device.")
+        expected=data["device"]
+        p=player(True);playback_cache=None;d=p.get("device") or {}
+        if d.get("id")!=expected or d.get("is_active") is not True or d.get("is_restricted") or (p.get("item") or {}).get("uri")!=data["uri"]:
+            raise ApiError(409,"Playback changed. Select the queued song again.")
+        actions=p.get("actions") or {};disallows=actions.get("disallows") or actions
+        if disallows.get("skipping_next"):raise ApiError(409,"Spotify cannot skip on this device.")
+        queue=spotify("GET","/me/player/queue")
+        entries=queue.get("queue") if isinstance(queue,dict) else None
+        current=queue.get("currently_playing") if isinstance(queue,dict) else None
+        if not isinstance(current,dict) or current.get("uri")!=data["uri"] or not isinstance(entries,list) or not entries or not isinstance(entries[0],dict) or entries[0].get("uri")!=v or entries[0].get("is_local"):
+            raise ApiError(409,"Queue changed. Select the queued song again.")
+        spotify("POST","/me/player/next",{"device_id":expected})
+        playback_cache=None
+        return jsonify(ok=True)
     if a in ("play_collection","play_collection_selected"):
         expected=data.get("device")
         try:body=collection_body(v)

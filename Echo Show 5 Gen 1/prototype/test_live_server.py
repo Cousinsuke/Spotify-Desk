@@ -252,6 +252,32 @@ class LocalTests(unittest.TestCase):
             self.assertEqual(len(data["queue"]),30)
             upstream.assert_called_once_with("GET","/me/player/queue")
 
+    def test_queue_jump_requires_current_track_and_next_item(self):
+        s.token={"access_token":"synthetic"}
+        current="spotify:track:"+"A"*22;next_uri="spotify:track:"+"B"*22
+        item={"type":"track","name":"Now","uri":current}
+        upcoming={"type":"track","name":"Next","uri":next_uri}
+        path="/api/spotify/command"
+        data={"action":"queue_next","value":next_uri,"uri":current,"device":"d"}
+        p={"device":{"id":"d","is_active":True},"item":item}
+        q={"currently_playing":item,"queue":[upcoming]}
+        with patch.object(s,"player",return_value=p),patch.object(s,"spotify",return_value=q) as upstream:
+            summary=self.client.get("/api/spotify/queue",base_url=self.url,headers=self.headers).json
+            self.assertEqual(summary["current"]["uri"],current)
+            self.assertEqual(summary["queue"][0]["position"],0)
+            upstream.reset_mock()
+            r=self.client.post(path,base_url=self.url,headers=self.headers,json=data)
+            self.assertEqual(r.status_code,200)
+            upstream.assert_any_call("POST","/me/player/next",{"device_id":"d"})
+            self.assertEqual(upstream.call_count,2)
+            upstream.reset_mock();upstream.return_value={"currently_playing":item,"queue":[item]}
+            self.assertEqual(self.client.post(path,base_url=self.url,headers=self.headers,json=data).status_code,409)
+            upstream.assert_called_once_with("GET","/me/player/queue")
+            upstream.reset_mock()
+            self.assertEqual(self.client.post(path,base_url=self.url,headers=self.headers,json={**data,"device":"other"}).status_code,409)
+            self.assertEqual(self.client.post(path,base_url=self.url,headers=self.headers,json={**data,"value":current}).status_code,400)
+            upstream.assert_not_called()
+
     def test_queue_empty_invalid_and_upstream_errors(self):
         path="/api/spotify/queue"
         s.token={"access_token":"synthetic"}

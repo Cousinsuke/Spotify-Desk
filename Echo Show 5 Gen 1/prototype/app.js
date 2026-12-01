@@ -631,7 +631,58 @@ function spotifyModeRow(){return '<div class="setting"><label>Playback mode</lab
 function spotifyBackgroundRow(){return selectRow('Background','spotifyBackground',[['album','Album colours'],['art','Dimmed album artwork'],['theme','Global theme']])+selectRow('Mini-player auto-hide','spotifyMiniDelay',[['off','Never'],['5','5 seconds'],['10','10 seconds'],['20','20 seconds'],['30','30 seconds'],['60','60 seconds']])}
 function artwork(t){return '<svg viewBox="0 0 320 320" role="img" aria-label="Abstract sample album artwork"><rect width="320" height="320" fill="'+t.colors[0]+'"/><circle cx="190" cy="105" r="94" fill="'+t.colors[1]+'"/><path d="M0 235 100 70 210 235 320 115V320H0Z" fill="'+t.colors[2]+'"/><circle cx="112" cy="215" r="66" fill="none" stroke="'+t.colors[1]+'" opacity=".6" stroke-width="12"/><text x="160" y="290" text-anchor="middle" fill="white" font-size="12" letter-spacing="4">SAMPLE ART</text></svg>'}
 // Queue panel uses existing Connect account; no reads when closed or hidden.
-let queueOpen=false,queueGeneration=0,queueAbort=null,queueTimer=null,queueKey=null,queueSignature=null;
+let queueOpen=false,queueGeneration=0,queueAbort=null,queueTimer=null,queueKey=null,queueSignature=null,queueJump=null;
+function queuePrefix(rows,index,current){
+  if(!Array.isArray(rows)||!Number.isInteger(index)||index<0||index>=30||index>=rows.length||typeof current!=='string')return null;
+  const valid=u=>typeof u==='string'&&/^spotify:(track|episode):[A-Za-z0-9]{22}$/.test(u);
+  if(!valid(current))return null;
+  const prefix=[];let previous=current;
+  for(let i=0;i<=index;i++){
+    const row=rows[i];
+    if(row?.position!==i||!valid(row.uri)||row.uri===previous)return null;
+    prefix.push(row.uri);previous=row.uri;
+  }
+  return prefix;
+}
+function queueJumpStatus(message){
+  const node=$('queueJumpStatus');if(node){node.textContent=message;node.hidden=!message}
+}
+function queueJumpCurrent(job){
+  return queueJump===job&&!job.cancelled&&queueOpen&&active==='spotify'&&!spotifyBrowserOpen&&!document.hidden&&!pcSelected&&!overlay&&!themedSelectOpen&&live.state.connected&&!live.state.error&&!live.state.inactive&&live.state.deviceId===job.device&&performance.now()<job.deadline;
+}
+async function jumpSpotifyQueue(prefix,current,title){
+  if(queueJump||live.pending||!queueOpen||!live.state.controllable||live.state.uri!==current||live.state.disallows?.skipping_next||!prefix?.length)return;
+  const job={device:live.state.deviceId,deadline:performance.now()+60000,cancelled:false};
+  queueJump=job;resetQueue();
+  for(const b of $('queueList')?.querySelectorAll('button')||[])b.disabled=true;
+  let expected=current,completed=0,message='';
+  try{
+    for(const next of prefix){
+      if(!queueJumpCurrent(job)||live.pending||live.state.uri!==expected)throw Error('Playback changed or jump stopped.');
+      queueJumpStatus('Skipping to '+title+' · '+(completed+1)+'/'+prefix.length);
+      const result=await live.command('queue_next',next);
+      if(result?.ok!==true)throw Error(live.message||'Spotify did not confirm the skip.');
+      let confirmed=false;
+      for(const delay of [300,500,800,1200,1700]){
+        await new Promise(resolve=>setTimeout(resolve,delay));
+        if(!queueJumpCurrent(job))throw Error('Queue jump stopped.');
+        await live.refresh(true,true);
+        if(!queueJumpCurrent(job))throw Error('Queue jump stopped.');
+        if(live.state.uri===next){confirmed=true;break}
+        if(live.state.uri!==expected)throw Error('Playback changed. Queue jump stopped.');
+      }
+      if(!confirmed)throw Error('Spotify has not confirmed the next song. Queue jump stopped.');
+      expected=next;completed++;
+    }
+    message='Selected song reached.';
+  }catch(e){message=e.message||'Queue jump stopped.'}
+  finally{
+    if(queueJump===job)queueJump=null;
+    if(queueOpen&&active==='spotify'&&!document.hidden&&!pcSelected){
+      queueJumpStatus(message);resetQueue();syncQueue(live.state);
+    }
+  }
+}
 function queueIdentity(s,pc=false){
  return !pc&&s?.connected&&!s.error&&!s.inactive&&s.deviceId?JSON.stringify([s.deviceId,s.trackKey||s.uri||null]):null;
 }
@@ -649,15 +700,21 @@ function renderQueue(data){
  queueSignature=signature;
  const scroll=list.scrollTop,fragment=document.createDocumentFragment();
  const heading=label=>{const h=document.createElement('h3');h.textContent=label;fragment.append(h)};
- const row=(track,playing)=>{if(!track||typeof track.title!=='string')return;
-   const item=document.createElement('div');item.className='queue-row';if(playing)item.dataset.current='true';
+ const row=(track,playing,index=-1)=>{if(!track||typeof track.title!=='string')return;
+   const prefix=playing?null:queuePrefix(rows,index,current?.uri);
+   const item=document.createElement(prefix?'button':'div');item.className='queue-row';if(playing)item.dataset.current='true';
+   if(prefix){
+     item.type='button';item.dataset.queueJump='true';item.disabled=!!queueJump||live.pending||!live.state.controllable||live.state.uri!==current.uri||!!live.state.disallows?.skipping_next;
+     item.setAttribute('aria-label','Skip to '+track.title);
+     item.addEventListener('click',()=>jumpSpotifyQueue(prefix,current.uri,track.title));
+   }
    const art=document.createElement('span');art.className='queue-art';art.innerHTML=icon('spotify');
    const url=window.EchoAlbumPalette.approvedUrl(track.art);
    if(url){const img=document.createElement('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{art.innerHTML=icon('spotify')};img.src=url;art.replaceChildren(img)}
    const copy=document.createElement('div'),title=document.createElement('strong'),artist=document.createElement('small');title.textContent=track.title;artist.textContent=typeof track.artist==='string'?track.artist:'';copy.append(title,artist);item.append(art,copy);fragment.append(item);
  };
  if(current){heading('Now playing');row(current,true)}
- heading('Next up');for(const track of rows)row(track,false);
+ heading('Next up');for(const [index,track] of rows.entries())row(track,false,index);
  if(!rows.length){const p=document.createElement('p');p.className='queue-message';p.textContent='No upcoming tracks.';fragment.append(p)}
  list.replaceChildren(fragment);list.scrollTop=scroll;
 }
@@ -679,6 +736,8 @@ function syncQueue(s){
  toggle.disabled=!liveEnabled||pcSelected;
  if(!queueOpen)return;
  if(pcSelected){setQueueOpen(false);return}
+ if(queueJump)return;
+ for(const b of $('queueList')?.querySelectorAll('[data-queue-jump]')||[])b.disabled=live.pending||!s.controllable||!!s.disallows?.skipping_next;
  const key=queueIdentity(s,pcSelected);
  if(key===queueKey)return;
  resetQueue();queueKey=key;
@@ -686,7 +745,8 @@ function syncQueue(s){
  queueMessage('Loading queue…');fetchQueue(key,queueGeneration);
 }
 function setQueueOpen(open){
- resetQueue();queueOpen=!!open&&liveEnabled&&!pcSelected;
+ if(queueJump)queueJump.cancelled=true;
+ queueJumpStatus('');resetQueue();queueOpen=!!open&&liveEnabled&&!pcSelected;
  const workspace=$('spotifyWorkspace'),panel=$('queuePanel'),toggle=$('queueToggle');
  if(!workspace||!panel||!toggle){queueOpen=false;return}
  workspace.dataset.queue=String(queueOpen);panel.hidden=!queueOpen;toggle.setAttribute('aria-pressed',String(queueOpen));toggle.setAttribute('aria-expanded',String(queueOpen));
@@ -1697,13 +1757,13 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){clearTimeout(spotifyMiniTimer);spotifyMiniTimer=null;spotifyMiniGesture=null}
   else if(!$('spotifyMini')?.hidden)showSpotifyMini();
 });
-function renderSpotify(){closeSpotifyBrowser(false);resetQueue();queueOpen=false;resetLyrics();lyricsOpen=false;page.innerHTML='<header class="spotify-header"><button id="spotifyBrowserToggle" type="button" aria-label="Browse Spotify" aria-expanded="false">SPOTIFY</button><div class="spotify-header-actions"><button id="lyricsToggle" type="button" aria-pressed="false">Lyrics</button><select id="playMode" data-mode aria-label="Playback mode">'+modeOptions()+'</select></div></header><div class="spotify-workspace" id="spotifyWorkspace" data-queue="false"><div class="spotify-layout" id="spotifyLayout" data-lyrics="false"><div class="album" id="album"></div><section class="player"><div class="song"><small id="playStatus"></small><div class="song-title-row"><h1 id="songTitle"></h1><button id="saveSong" data-music="save" aria-label="Save sample song"></button></div><div id="songArtist"></div></div><div class="timeline"><input id="seek" type="range" min="0" step="1" aria-label="Seek track"><div class="times"><span id="elapsed"></span><span id="duration"></span></div></div><div class="transport"><button data-music="shuffle" aria-label="Shuffle" id="shuffle">'+transportIcon('shuffle')+'</button><button data-music="previous" aria-label="Previous">'+transportIcon('previous')+'</button><button class="play" id="playToggle" data-music="toggle" aria-label="Pause"></button><button data-music="next" aria-label="Next">'+transportIcon('next')+'</button><button data-music="repeat" aria-label="Repeat" id="repeat">'+transportIcon('repeat')+'<small id="repeatOne" hidden>1</small></button></div><div class="player-bottom"><button id="deviceSelect" data-open="devices" aria-label="Select playback device">'+playbackDeviceIcon+'<span id="deviceLabel"></span>'+dropdownChevron+'</button><button id="queueToggle" type="button" aria-label="Queue" aria-controls="queuePanel" aria-expanded="false" aria-pressed="false" '+(!liveEnabled?'disabled':'')+'><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h11"/></svg></button></div><p class="live-error" id="liveError" role="status"></p></section><section id="lyricsPanel" class="lyrics-panel" hidden><div id="lyricsList" class="lyrics-list" aria-label="Song lyrics" tabindex="0"></div><footer class="lyrics-footer"><div class="lyrics-track"><strong id="lyricsTitle"></strong><span id="lyricsArtist"></span></div><small id="lyricsSource">Lyrics · LRCLIB</small></footer></section></div><aside id="queuePanel" class="spotify-queue" aria-label="Playback queue" hidden><header><strong>Queue</strong><button id="queueClose" type="button" aria-label="Close queue">×</button></header><div id="queueList" class="queue-list" tabindex="0"></div></aside></div>';if(liveEnabled)renderLiveState();else updateSpotify()}
+function renderSpotify(){closeSpotifyBrowser(false);resetQueue();queueOpen=false;resetLyrics();lyricsOpen=false;page.innerHTML='<header class="spotify-header"><button id="spotifyBrowserToggle" type="button" aria-label="Browse Spotify" aria-expanded="false">SPOTIFY</button><div class="spotify-header-actions"><button id="lyricsToggle" type="button" aria-pressed="false">Lyrics</button><select id="playMode" data-mode aria-label="Playback mode">'+modeOptions()+'</select></div></header><div class="spotify-workspace" id="spotifyWorkspace" data-queue="false"><div class="spotify-layout" id="spotifyLayout" data-lyrics="false"><div class="album" id="album"></div><section class="player"><div class="song"><small id="playStatus"></small><div class="song-title-row"><h1 id="songTitle"></h1><button id="saveSong" data-music="save" aria-label="Save sample song"></button></div><div id="songArtist"></div></div><div class="timeline"><input id="seek" type="range" min="0" step="1" aria-label="Seek track"><div class="times"><span id="elapsed"></span><span id="duration"></span></div></div><div class="transport"><button data-music="shuffle" aria-label="Shuffle" id="shuffle">'+transportIcon('shuffle')+'</button><button data-music="previous" aria-label="Previous">'+transportIcon('previous')+'</button><button class="play" id="playToggle" data-music="toggle" aria-label="Pause"></button><button data-music="next" aria-label="Next">'+transportIcon('next')+'</button><button data-music="repeat" aria-label="Repeat" id="repeat">'+transportIcon('repeat')+'<small id="repeatOne" hidden>1</small></button></div><div class="player-bottom"><button id="deviceSelect" data-open="devices" aria-label="Select playback device">'+playbackDeviceIcon+'<span id="deviceLabel"></span>'+dropdownChevron+'</button><button id="queueToggle" type="button" aria-label="Queue" aria-controls="queuePanel" aria-expanded="false" aria-pressed="false" '+(!liveEnabled?'disabled':'')+'><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h11"/></svg></button></div><p class="live-error" id="liveError" role="status"></p></section><section id="lyricsPanel" class="lyrics-panel" hidden><div id="lyricsList" class="lyrics-list" aria-label="Song lyrics" tabindex="0"></div><footer class="lyrics-footer"><div class="lyrics-track"><strong id="lyricsTitle"></strong><span id="lyricsArtist"></span></div><small id="lyricsSource">Lyrics · LRCLIB</small></footer></section></div><aside id="queuePanel" class="spotify-queue" aria-label="Playback queue" hidden><header><strong>Queue</strong><button id="queueClose" type="button" aria-label="Close queue">×</button></header><p id="queueJumpStatus" role="status" hidden></p><div id="queueList" class="queue-list" tabindex="0"></div></aside></div>';if(liveEnabled)renderLiveState();else updateSpotify()}
 let drawnTrack=-1, drawnAlbum=null;
 function updateSpotify(){syncSpotifyMini();const t=music.tracks[playback.index],album=$('album');if(!album)return;if(drawnTrack!==playback.index||drawnAlbum!==album){album.innerHTML=artwork(t);drawnTrack=playback.index;drawnAlbum=album;screen.style.setProperty('--album-color',t.colors[0]);screen.style.setProperty('--album-dark',t.colors[2]);$('songTitle').textContent=t.title;$('songArtist').textContent=t.artist;}const put=(id,v)=>{const el=$(id);if(el.textContent!==v)el.textContent=v};put('playStatus',playback.playing?'PLAYING · SAMPLE':'PAUSED · SAMPLE');put('elapsed',music.time(playback.position));put('duration',music.time(t.duration));const seek=$('seek');seek.max=t.duration;if(document.activeElement!==seek||!seeking)seek.value=playback.position;seek.style.setProperty('--progress',100*playback.position/t.duration+'%');const p=$('playToggle'),pLabel=playback.playing?'Pause':'Play';if(p.getAttribute('aria-label')!==pLabel||!p.firstChild){p.innerHTML=transportIcon(playback.playing?'pause':'play');p.setAttribute('aria-label',pLabel)}$('shuffle').setAttribute('aria-pressed',String(playback.shuffle));$('repeat').setAttribute('aria-pressed',String(playback.repeat!=='off'));$('repeat').setAttribute('aria-label','Repeat: '+playback.repeat);$('repeatOne').hidden=playback.repeat!=='one';const saved=playback.saved.includes(playback.index),s=$('saveSong'),label=saved?'Remove saved sample song':'Save sample song';if(s.getAttribute('aria-label')!==label||!s.firstChild){s.innerHTML=transportIcon(saved?'saved':'save');s.setAttribute('aria-label',label)}s.setAttribute('aria-pressed',String(saved));put('deviceLabel',playback.device);$('playMode').value=playback.mode;syncThemedSelects()}
 let seeking=false;
 screen.addEventListener('pointerdown',e=>{if(e.target.id==='seek')seeking=true});
 window.addEventListener('pointerup',()=>{seeking=false});window.addEventListener('pointercancel',()=>{seeking=false});
-function musicAction(action,value,refresh=true){if(liveEnabled){
+function musicAction(action,value,refresh=true){if(queueJump)queueJump.cancelled=true;if(liveEnabled){
   if(action==='mode'){
     syncLiveMode();
     if(live.pending||remoteVolumeBusy||pcBusy)return;

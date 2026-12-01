@@ -88,6 +88,7 @@ api.command=async(action,value,expectedDevice=null)=>{
     if(!api.pendingTrack)freezeAt=null;
     emit();
   }
+  if(action==='queue_next')return ok?result:null; // queue runner verifies each step itself.
   // Confirm independently of the write lock. New commands invalidate old timers/results.
   if(ok&&['next','previous'].includes(action)){void confirmTrack(version);return result}
   const delays=!ok?[150]:action==='volume'?[950,3000]:[150,800,2000,3600];
