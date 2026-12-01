@@ -720,3 +720,7 @@ html[data-device-gateway="1"] #demo{display:none}
 .spotify-picker-choice[aria-pressed=true],.spotify-playlist-track button[aria-pressed=true]{color:#1ed760;border-color:#1ed760}
 .spotify-picker-done{background:#1ed760;color:#07190d;text-align:center;border-color:#1ed760}
 .spotify-picker-track{font-size:15px;font-weight:600;margin:0}
+
+.spotify-playlist-library-row{display:flex;align-items:center;gap:3px}
+.spotify-playlist-library-row>.spotify-catalogue-row{flex:1;min-width:0}
+#spotifyPlaylistPins h2{font-size:17px;margin:6px 0}

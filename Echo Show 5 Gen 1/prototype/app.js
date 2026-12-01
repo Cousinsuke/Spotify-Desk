@@ -1117,6 +1117,39 @@ function catalogueCollectionButtons(view){
   }
   return actions;
 }
+const playlistPinKey='echo-spotify-playlist-pins-v1';
+let playlistPins=[];
+try{
+  const data=JSON.parse(localStorage.getItem(playlistPinKey)||'[]');
+  if(Array.isArray(data))playlistPins=data.slice(0,12).map(catalogueRow).filter(r=>r?.kind==='playlist');
+}catch{}
+function playlistPinned(row){return playlistPins.some(r=>r.uri===row.uri)}
+function togglePlaylistPin(row,view){
+  if(playlistPinned(row))playlistPins=playlistPins.filter(r=>r.uri!==row.uri);
+  else{
+    if(playlistPins.length>=12){$('spotifySearchStatus').textContent='Up to 12 pinned playlists. Unpin one first.';return}
+    playlistPins=[...playlistPins,row];
+  }
+  try{localStorage.setItem(playlistPinKey,JSON.stringify(playlistPins))}catch{$('spotifySearchStatus').textContent='Could not persist playlist pins.'}
+  if(spotifyCatalogueView===view)renderPlaylistPins(view);
+}
+function playlistLibraryRow(row,view){
+  const line=document.createElement('div');line.className='spotify-playlist-library-row';
+  line.append(catalogueRowButton(row));
+  const pin=catalogueButton(playlistPinned(row)?'★':'☆',()=>togglePlaylistPin(row,view));
+  pin.dataset.playlistPin=row.uri;pin.className='spotify-home-pin';pin.setAttribute('aria-pressed',String(playlistPinned(row)));pin.setAttribute('aria-label',(playlistPinned(row)?'Unpin ':'Pin ')+row.title);line.append(pin);return line;
+}
+function renderPlaylistPins(view){
+  const root=$('spotifyPlaylistPins');if(!root||view.kind!=='playlist'||view.row)return;
+  root.replaceChildren();root.hidden=!playlistPins.length;
+  if(playlistPins.length){
+    const heading=document.createElement('h2');heading.textContent='Pinned';root.append(heading);
+    for(const row of playlistPins)root.append(playlistLibraryRow(row,view));
+  }
+  for(const b of $('spotifyCatalogueRows')?.querySelectorAll('[data-playlist-pin]')||[]){
+    const on=playlistPins.some(r=>r.uri===b.dataset.playlistPin);b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Unpin playlist':'Pin playlist');
+  }
+}
 function catalogueScaffold(body,view){
   body.replaceChildren();
   const head=document.createElement('div');head.className='spotify-catalogue-heading';
@@ -1142,7 +1175,9 @@ function catalogueScaffold(body,view){
   const actions=document.createElement('div');actions.id='spotifyCatalogueActions';
   const rows=document.createElement('div');rows.id='spotifyCatalogueRows';rows.className='spotify-catalogue-list';
   const paging=document.createElement('div');paging.id='spotifyCataloguePaging';paging.className='spotify-catalogue-paging';
-  root.append(actions,rows,paging);body.append(device,choose,status,root);
+  root.append(actions);
+  if(!view.row&&view.kind==='playlist'){const pinned=document.createElement('section');pinned.id='spotifyPlaylistPins';pinned.className='spotify-home-section';pinned.hidden=true;root.append(pinned)}
+  root.append(rows,paging);body.append(device,choose,status,root);
   view.root=root;syncSpotifySearchControls();
 }
 function catalogueCurrent(view,epoch){
@@ -1172,7 +1207,8 @@ async function loadSpotifyCatalogue(view){
     view.rows=data.items.slice(0,20).map(catalogueRow).filter(Boolean);
     if(view.row||view.kind==='liked')actions.append(catalogueCollectionButtons(view));
     if(view.row?.kind==='playlist'&&data.restricted!==true){const manage=catalogueButton('Manage playlist',()=>openPlaylistEditor(view));manage.className='spotify-playlist-create';actions.append(manage)}
-    for(const row of view.rows)rows.append(catalogueRowButton(row,view.row?.art||''));
+    for(const row of view.rows)rows.append(!view.row&&view.kind==='playlist'?playlistLibraryRow(row,view):catalogueRowButton(row,view.row?.art||''));
+    if(!view.row&&view.kind==='playlist')renderPlaylistPins(view);
     if(data.restricted===true)spotifyHomeMessage(rows,'Spotify only allows track lists for playlists you own or collaborate on. You may still try Play or Shuffle.');
     else if(!view.rows.length)spotifyHomeMessage(rows,view.row?.kind==='artist'&&view.index>0?'No further releases available. Use Previous to return.':'No available items on this page.');
     status.textContent=view.row?.kind==='artist'?'Releases · '+view.rows.length+' on this page · open an album to view its songs.':view.kind==='liked'&&!view.row?'Liked Songs · Play page and Shuffle page use these tracks only.':'';
@@ -1266,19 +1302,19 @@ function playlistPanelLock(p,busy){
   }
 }
 async function playlistWrite(p,data){
-  if(!playlistPanelCurrent(p)||playlistWriteBusy)return false;
+  if(!playlistPanelCurrent(p)||playlistWriteBusy||p.uncertain)return false;
   const body=JSON.stringify(data);
   if(new TextEncoder().encode(body).length>1024){p.status.textContent='Text is too long. Shorten the name or description.';return false}
   playlistWriteBusy=true;playlistPanelLock(p,true);p.status.textContent='Saving to Spotify…';
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),16000);
   try{
     const r=await fetch('/api/spotify/playlist-edit',{method:'POST',body,signal:controller.signal,credentials:'same-origin',headers:{'X-Desk-Preview':'1','Content-Type':'application/json'}});
-    if(!r.ok)throw Error(r.status===403?'Spotify denied this edit. You may not have permission.':r.status===429?'Spotify rate limit. Try again later.':'Edit not confirmed (HTTP '+r.status+'). Refresh before retrying.');
-    const result=await r.json();if(result.ok!==true)throw Error('Edit not confirmed. Refresh before retrying.');
+    if(!r.ok){if(r.status>=500)p.uncertain=true;throw Error(r.status===403?'Spotify denied this edit. You may not have permission.':r.status===429?'Spotify rate limit. Try again later.':'Edit not confirmed (HTTP '+r.status+'). Refresh before retrying.')}
+    const result=await r.json();if(result.ok!==true){p.uncertain=true;throw Error('Edit not confirmed. Refresh before retrying.')}
     p.dirty=true;if(playlistPanelCurrent(p))p.status.textContent='Saved to Spotify.';
     return true;
-  }catch(e){if(playlistPanelCurrent(p))p.status.textContent=controller.signal.aborted?'Edit not confirmed. Refresh before retrying.':e.message||'Edit not confirmed. Refresh before retrying.';return false}
-  finally{clearTimeout(timeout);playlistWriteBusy=false;playlistPanelLock(p,false)}
+  }catch(e){if(controller.signal.aborted||e instanceof TypeError||e instanceof SyntaxError)p.uncertain=true;if(playlistPanelCurrent(p))p.status.textContent=p.uncertain?'Edit outcome uncertain. Close this panel and reopen to verify before retrying.':e.message||'Edit not confirmed.';return false}
+  finally{clearTimeout(timeout);playlistWriteBusy=false;playlistPanelLock(p,false);if(p.uncertain&&playlistPanelCurrent(p))for(const b of p.content.querySelectorAll('button,input,textarea,select'))b.disabled=true}
 }
 function playlistField(label,value,max,multiline=false){
   const field=document.createElement('label');field.className='spotify-playlist-field';const caption=document.createElement('span');caption.textContent=label;
@@ -1410,7 +1446,7 @@ function pickerRender(p){
   const liked=document.createElement('button');liked.type='button';liked.className='spotify-picker-choice';
   liked.textContent='Liked Songs'+(p.liked===null?' · state unavailable':p.likedDesired?' · Selected':'');
   liked.setAttribute('aria-pressed',String(p.likedDesired===true));liked.disabled=p.liked===null||p.applying;
-  liked.addEventListener('click',()=>{p.likedDesired=!p.likedDesired;pickerRender(p)});content.append(liked);
+  liked.addEventListener('click',()=>{p.likedDesired=!p.likedDesired;p.removeConfirmed=false;pickerRender(p)});content.append(liked);
   const filter=playlistField('Filter playlists on this page',p.filter,100);filter.input.type='search';filter.input.addEventListener('input',()=>{p.filter=filter.input.value;pickerRenderRows(p)});content.append(filter.field);
   const rows=document.createElement('div');rows.id='spotifyPickerRows';rows.className='spotify-catalogue-list';content.append(rows);p.rowsNode=rows;
   pickerRenderRows(p);
@@ -1419,8 +1455,8 @@ function pickerRender(p){
   const label=document.createElement('span');label.textContent='Page '+(p.offset/20+1);paging.append(label);
   if(p.next!==null)paging.append(catalogueButton('Next ›',()=>loadSpotifyPickerPage(p,p.next)));
   content.append(paging);
-  const done=catalogueButton('Done',()=>applySpotifyPicker(p));done.className='spotify-picker-done';done.disabled=p.applying||p.loading;content.append(done);
-  if(p.applying)for(const b of content.querySelectorAll('button,input'))b.disabled=true;
+  const done=catalogueButton('Done',()=>applySpotifyPicker(p));done.className='spotify-picker-done';done.disabled=p.applying||p.loading||p.uncertain;content.append(done);
+  if(p.applying||p.uncertain)for(const b of content.querySelectorAll('button,input'))b.disabled=true;
 }
 function pickerRenderRows(p){
   if(!playlistPanelCurrent(p)||!p.rowsNode?.isConnected)return;
@@ -1430,7 +1466,7 @@ function pickerRenderRows(p){
     const title=document.createElement('span');title.textContent=e.title;line.append(catalogueArt(e.art),title);
     const b=catalogueButton(e.checking?'Checking…':e.known===null?(e.offset?'Check more':'Check'):e.desired?'Selected ✓':'Select',()=>{
       if(e.known===null){checkSpotifyPickerEntry(p,e);return}
-      e.desired=!e.desired;pickerRenderRows(p);
+      e.desired=!e.desired;p.removeConfirmed=false;pickerRenderRows(p);
     });b.disabled=e.checking||p.applying||e.unavailable===true;
     if(e.unavailable)b.textContent='Unavailable';
     b.setAttribute('aria-pressed',String(e.desired===true));line.append(b);rows.append(line);
@@ -1467,9 +1503,12 @@ async function checkSpotifyPickerEntry(p,e){
   finally{e.checking=false;pickerRenderRows(p)}
 }
 async function applySpotifyPicker(p){
-  if(!playlistPanelCurrent(p)||p.applying||p.loading||playlistWriteBusy||[...p.entries.values()].some(e=>e.checking))return;
+  if(!playlistPanelCurrent(p)||p.applying||p.loading||playlistWriteBusy||p.uncertain||[...p.entries.values()].some(e=>e.checking))return;
   const changed=[...p.entries.values()].filter(e=>e.known!==null&&e.desired!==e.known);
   if(changed.length>8){p.status.textContent='Change up to eight playlists at a time.';return}
+  if(changed.some(e=>e.desired===false)&&!p.removeConfirmed){
+    p.status.textContent='Deselecting a playlist removes all occurrences of this song. Press Done again to confirm.';p.removeConfirmed=true;return;
+  }
   p.applying=true;pickerRender(p);
   let count=0,failed=false;
   try{
