@@ -1000,6 +1000,15 @@ def calendar_state():
     except ValueError:
         return jsonify(error="Invalid calendar month"),400
 
+@app.get("/api/sports/f1")
+def f1_state():
+    if request.remote_addr != HOST:
+        return jsonify(error="Local F1 access only"),403
+    from f1_service import VIEWS, snapshot
+    if set(request.args)!={"view"} or len(request.args.getlist("view"))!=1 or request.args["view"] not in VIEWS:
+        return jsonify(error="Invalid F1 view"),400
+    return jsonify(snapshot(request.args["view"]))
+
 @app.get("/api/system")
 def system_state():
     if request.remote_addr != HOST:
@@ -1020,7 +1029,7 @@ def index():return send_from_directory(ROOT,"index.html")
 
 @app.get("/<name>")
 def asset(name):
-    if name not in {"style.css","app.js","spotify-preview.js","spotify-live.js","playback-clock.js","album-palette.js","weather-preview.js","weather-live.js","glucose-chart.js","glucose-preview.js","glucose-live.js","favicon.svg","weather-sky.svg"}:return "",404
+    if name not in {"style.css","app.js","spotify-preview.js","spotify-live.js","playback-clock.js","album-palette.js","weather-preview.js","weather-live.js","glucose-chart.js","glucose-preview.js","glucose-live.js","favicon.svg","weather-sky.svg","f1-app.js"}:return "",404
     return send_from_directory(ROOT,name)
 
 def run_server(production=False):

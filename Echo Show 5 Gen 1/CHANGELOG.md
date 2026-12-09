@@ -1,5 +1,15 @@
 # Echo Show 5 Gen 1 changelog
 
+## 2026-12-09 — F1 first increment
+
+## Accepted design preferences — 2026-12-09
+
+Football: Premier League, Championship and Champions League; collapsible competition sidebar; team badges, goal scorers, favourites, last-five form, starting line-ups and match statistics. F1: circuit maps, driver photos/team logos, favourite drivers/teams, qualifying, starting grid and live timing subject to API availability. No specific favourites selected. Both use global Graphite/Black themes with sports-specific accents, scores/results visible, no spoiler mode. User requested no other layout changes. Do not assume paid access or invent missing data.
+
+## First implementation — 2026-12-09
+
+F1 first increment: drawer/optional rail entry, dynamically imported frontend, overview with next published GP/countdown/UK weekend schedule, current season calendar, driver/constructor standings, latest published race/qualifying results and published grid for latest race result. Overview uses standings shortcut rather than leader cards. Circuit maps, images/logos, favourite controls, upcoming starting grid and live timing are deferred, not simulated. Football remains planned. Uses Jolpica's documented races, standings, results and qualifying endpoints, no token, visible source credit, fixed view-only local route. Bounded single worker, small on-demand TTL cache on Pi, no sports API requests at startup. Tab/exit/hidden document cancels browser fetches, retries and countdown, discards DOM/state and ignores late responses. An already-started upstream request may finish; module code and bounded cache can remain resident. JS syntax and 36 simulated lifecycle/shortcut assertions passed; no direct provider probe, Python/Node full suites, physical layout or RAM measurement yet. Added JS and Python regression tests. Both existing services must restart for routes/assets. No APK change.
+
 ## 2026-12-08 — on-demand sports apps proposal
 
 User selected F1 and Football as next feature candidates with a strict low-resource/visible-only lifecycle. Researched providers, inspected existing app drawer and single-threaded Pi backend, recorded design and acceptance gates in [SPORTS-APPS.md](SPORTS-APPS.md). Existing Calendar already includes F1 session data; evaluate reuse without changing its current behavior. No runtime changes, no API probe, and no device testing yet. First implementation stage is shared lifecycle then F1; Football requires a free Pi-local API token if football-data.org is selected.

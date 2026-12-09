@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'f1-app.js'),'utf8');
+const app=fs.readFileSync(path.join(__dirname,'app.js'),'utf8');
+const {countdown,createSportsLifetime}=new Function(source.replace(/^export /gm,'')+';return {countdown,createSportsLifetime}')();
+(async()=>{
+assert.equal(countdown(null),'Time TBC');
+assert.equal(countdown('2027-01-02T01:02:00Z',Date.parse('2027-01-01T00:00:00Z')),'1d 01h 02m');
+const pending=[],events=[],timers=new Map();let id=0;
+const life=createSportsLifetime({request:(view,signal)=>new Promise(resolve=>pending.push({view,signal,resolve})),render:(...args)=>events.push(args),visible:()=>true,delay:fn=>{timers.set(++id,fn);return id},cancel:i=>timers.delete(i)});
+assert.equal(pending.length,0);assert.equal(timers.size,0);
+life.open('overview');life.open('standings');assert.equal(pending[0].signal.aborted,true);
+pending[0].resolve({status:'ready'});await Promise.resolve();assert.ok(!events.some(e=>e[0]==='ready'));
+pending[1].resolve({status:'pending'});await Promise.resolve();assert.equal(timers.size,1);
+const [k,cb]=[...timers][0];timers.delete(k);cb();assert.equal(pending.length,3);
+life.destroy();assert.equal(pending[2].signal.aborted,true);assert.equal(timers.size,0);
+pending[2].resolve({status:'ready'});await Promise.resolve();assert.ok(!events.some(e=>e[0]==='ready'));
+assert.ok(app.includes("await import('./f1-app.js')"));assert.ok(app.includes("if(active==='f1')stopSportsApp()"));
+assert.ok(app.includes("if(document.hidden)stopSportsApp();else renderSportsApp()"));
+console.log('F1 lifetime checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,5 +1,9 @@
 # New conversation handoff
 
+## Latest checkpoint — F1 first increment (2026-12-09)
+
+Recorded accepted sports app preferences in [SPORTS-APPS.md](SPORTS-APPS.md). Implemented F1 lazy mount/destroy, local read-only data route, Overview, Standings, Calendar and Results (race/qualifying/published grid). Football and visual/favourite/live extras remain pending. No new service or startup polling. JS syntax and 36 isolated simulated checks passed; Python/Node full suites, live data and physical verification pending. Pi: fast-forward prototype branch, run Python tests, restart both existing user services, refresh Echo, open Apps > Formula 1. Test all tabs, rapid exit/reopen, visibility, existing Spotify playback and memory.
+
 ## 2026-12-08 — on-demand sports apps proposal
 
 User selected F1 and Football as next feature candidates with a strict low-resource/visible-only lifecycle. Researched providers, inspected existing app drawer and single-threaded Pi backend, recorded design and acceptance gates in [SPORTS-APPS.md](SPORTS-APPS.md). Existing Calendar already includes F1 session data; evaluate reuse without changing its current behavior. No runtime changes, no API probe, and no device testing yet. First implementation stage is shared lifecycle then F1; Football requires a free Pi-local API token if football-data.org is selected.

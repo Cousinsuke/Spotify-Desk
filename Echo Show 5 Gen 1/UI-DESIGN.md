@@ -1,5 +1,7 @@
 # Echo Show 5 — dashboard UI direction
 
+**2026-12-09:** User accepted sports layout, sports-specific accents, visible results and collapsible football sidebar. First F1 increment has overview/weekend schedule, standings, calendar and race/qualifying/grid results; no circuit artwork yet. See [SPORTS-APPS.md](SPORTS-APPS.md).
+
 **2026-12-08:** Proposed separate F1 and Football apps, using existing drawer/pins and compact themed tabs. See [SPORTS-APPS.md](SPORTS-APPS.md). No startup preloading or background refresh; only mount active app.
 
 **2026-12-01 marquee refinement:** Current-track title and artist metadata must remain single-line, scroll only when overflowing, hold at the end and reset to the start without reversing. Player, lyrics and mini-player share the existing Home marquee timing.

@@ -26,7 +26,7 @@ PAIR_SECONDS = 600
 SESSION_SECONDS = 30 * 86400
 ASSETS = frozenset(("style.css","app.js","spotify-preview.js","spotify-live.js","playback-clock.js",
     "album-palette.js","weather-preview.js","weather-live.js","glucose-chart.js","glucose-preview.js",
-    "glucose-live.js","favicon.svg","weather-sky.svg","device-session.js"))
+    "glucose-live.js","favicon.svg","weather-sky.svg","device-session.js","f1-app.js"))
 PRIVATE = tuple(ipaddress.ip_network(x) for x in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16"))
 SCHEMA = """CREATE TABLE IF NOT EXISTS pairing (id INTEGER PRIMARY KEY CHECK(id=1), digest TEXT, expires INTEGER, tries INTEGER);
 CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL, expires INTEGER NOT NULL);"""
@@ -131,7 +131,7 @@ def config(state):
     return validate_network(data["bind"],data["network"])
 
 
-LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/spotify/playlist-membership","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system"))
+LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/spotify/playlist-membership","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system","/api/sports/f1"))
 LIVE_POST="/api/spotify/command"
 PC_POST="/api/pc/command"
 PLAYLIST_POST="/api/spotify/playlist-edit"
@@ -236,6 +236,10 @@ def playlist_membership_query(args):
     return {"id":ident,"uri":uri,"offset":str(int(offset))}
 
 def query_for(path,args):
+    if path=="/api/sports/f1":
+        if set(args)=={"view"} and len(args.getlist("view"))==1 and args["view"] in ("overview","calendar","standings","results","qualifying","grid"):
+            return {"view":args["view"]}
+        raise ValueError("Invalid F1 view")
     if path=="/api/spotify/playlist-membership":return playlist_membership_query(args)
     if path=="/api/spotify/playlist-info":return playlist_info_query(args)
     if path in ("/api/spotify/library","/api/spotify/detail"):return catalogue_query(path,args)

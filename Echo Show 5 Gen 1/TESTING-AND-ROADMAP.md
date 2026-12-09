@@ -1,5 +1,12 @@
 # Validation checklist and roadmap
 
+## F1 first increment — 2026-12-09
+
+- [x] Implemented lazy F1 lifecycle, read-only allowlisted route and four base tabs.
+- [ ] Full Python/Node tests, real provider and physical resource/layout checks.
+- [ ] F1 circuit artwork, favourite controls, live timing feasibility and football implementation.
+
+
 ## 2026-12-08 — on-demand sports apps proposal
 
 User selected F1 and Football as next feature candidates with a strict low-resource/visible-only lifecycle. Researched providers, inspected existing app drawer and single-threaded Pi backend, recorded design and acceptance gates in [SPORTS-APPS.md](SPORTS-APPS.md). Existing Calendar already includes F1 session data; evaluate reuse without changing its current behavior. No runtime changes, no API probe, and no device testing yet. First implementation stage is shared lifecycle then F1; Football requires a free Pi-local API token if football-data.org is selected.
