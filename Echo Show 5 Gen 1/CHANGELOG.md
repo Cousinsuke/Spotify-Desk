@@ -1,5 +1,9 @@
 # Echo Show 5 Gen 1 changelog
 
+## 2026-12-08 — on-demand sports apps proposal
+
+User selected F1 and Football as next feature candidates with a strict low-resource/visible-only lifecycle. Researched providers, inspected existing app drawer and single-threaded Pi backend, recorded design and acceptance gates in [SPORTS-APPS.md](SPORTS-APPS.md). Existing Calendar already includes F1 session data; evaluate reuse without changing its current behavior. No runtime changes, no API probe, and no device testing yet. First implementation stage is shared lifecycle then F1; Football requires a free Pi-local API token if football-data.org is selected.
+
 ## 2026-12-01 — One-way metadata marquee
 
 User reported long track titles truncating and artist lists wrapping on the full Player. All current-track metadata on Player, Lyrics footer and Spotify browser mini-player now uses the existing Home overflow measurement scheduler: one line, scroll left only if overflowing, hold at the end, reset immediately to start, repeat. Existing Home marquees (including weather) use the same one-way animation instead of alternating. Short labels stay static; global animation-off and reduced-motion settings remain respected; the Home-specific marquee preference still applies only to Home. Shared observer/animation-frame lifecycle follows page, browser and viewport changes; no new polling or backend changes. JS syntax and 146 isolated regression assertions passed across marquee, lyrics, Auto Lyrics, mini-progress and browser checks. Full Node/browser and Echo visual verification pending. Pull and refresh, no service restart or APK.

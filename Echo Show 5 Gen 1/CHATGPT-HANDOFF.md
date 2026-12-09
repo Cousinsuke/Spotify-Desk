@@ -1,5 +1,11 @@
 # New conversation handoff
 
+## 2026-12-08 — on-demand sports apps proposal
+
+User selected F1 and Football as next feature candidates with a strict low-resource/visible-only lifecycle. Researched providers, inspected existing app drawer and single-threaded Pi backend, recorded design and acceptance gates in [SPORTS-APPS.md](SPORTS-APPS.md). Existing Calendar already includes F1 session data; evaluate reuse without changing its current behavior. No runtime changes, no API probe, and no device testing yet. First implementation stage is shared lifecycle then F1; Football requires a free Pi-local API token if football-data.org is selected.
+
+Previous marquee acceptance still not explicitly confirmed. Do not infer successful physical tests.
+
 ## Latest checkpoint — one-way marquee (2026-12-01)
 
 User requested single-line scrolling long song names/artists and changing all existing marquees from back-and-forth to one-way reset. Applied to full Player, Lyrics footer, Spotify mini-player and existing Home marquees. Text that fits remains static; settings for disabled animation/reduced motion are retained. JS syntax and 146 isolated checks passed; real Echo visual confirmation and full Node suite pending. Pull prototype branch and refresh. Test long title/artist, queue, lyrics, mini-player, Home, short text, next track and rail resizing. No service restart/APK.

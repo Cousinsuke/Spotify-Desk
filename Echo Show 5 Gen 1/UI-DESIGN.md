@@ -1,5 +1,7 @@
 # Echo Show 5 — dashboard UI direction
 
+**2026-12-08:** Proposed separate F1 and Football apps, using existing drawer/pins and compact themed tabs. See [SPORTS-APPS.md](SPORTS-APPS.md). No startup preloading or background refresh; only mount active app.
+
 **2026-12-01 marquee refinement:** Current-track title and artist metadata must remain single-line, scroll only when overflowing, hold at the end and reset to the start without reversing. Player, lyrics and mini-player share the existing Home marquee timing.
 
 **2026-12-01 lyrics refinement:** Remove the bottom-right provider/status label from the lyrics footer. Keep album artwork, title and artist; LRCLIB remains the provider.

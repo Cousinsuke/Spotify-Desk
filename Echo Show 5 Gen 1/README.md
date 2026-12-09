@@ -1,5 +1,7 @@
 # Echo Show 5 Gen 1 — Spotify Desk
 
+**Planned:** [On-demand F1 and Football apps](SPORTS-APPS.md) — design and resource lifecycle proposal, not deployed features.
+
 **Last updated: 2026-12-01. Status: Echo Show Android display and Pi services operational; latest Spotify browser/queue changes await deployment and physical verification.**
 
 Active branch: `echo-show/prototype`. [Current handoff](CHATGPT-HANDOFF.md) and [prototype notes](prototype/README.md) supersede older pre-arrival statements below. Last confirmed Python run: 154/154; expected latest 156, not yet verified. Main remains the historical baseline.

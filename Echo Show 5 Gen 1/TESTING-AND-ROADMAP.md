@@ -1,5 +1,14 @@
 # Validation checklist and roadmap
 
+## 2026-12-08 — on-demand sports apps proposal
+
+User selected F1 and Football as next feature candidates with a strict low-resource/visible-only lifecycle. Researched providers, inspected existing app drawer and single-threaded Pi backend, recorded design and acceptance gates in [SPORTS-APPS.md](SPORTS-APPS.md). Existing Calendar already includes F1 session data; evaluate reuse without changing its current behavior. No runtime changes, no API probe, and no device testing yet. First implementation stage is shared lifecycle then F1; Football requires a free Pi-local API token if football-data.org is selected.
+
+- [ ] Shared on-demand lifecycle and tests
+- [ ] F1 integration and tests
+- [ ] Football token/provider integration and tests
+- [ ] Echo/Pi idle and repeated open/close performance gate
+
 ## Marquee follow-up — 2026-12-01
 
 - [ ] Echo visual test: long/short title and artist, new song, full Player/queue, lyrics, mini-player, existing Home labels, rail resizing, animation settings. Confirm one-way movement and instant reset. Isolated checks passed.
