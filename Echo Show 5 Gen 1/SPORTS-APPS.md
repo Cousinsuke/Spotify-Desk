@@ -1,5 +1,9 @@
 # On-demand F1 and Football apps
 
+## 2026-12-10 — F1 deployment regression test correction
+
+User pulled 2d1d049 on the Pi and ran the full Python suite: 160 tests, 159 passed, one failure (`LiveGatewayTests.test_live_allowlist`). The exact expected route set and per-route valid query in the test had not been updated for `/api/sports/f1`. Updated the test to expect that route with `view=overview`, and added a dedicated F1 read-only boundary test covering all six accepted views, missing/unknown/duplicate/extra parameters, denied POST and revoked pairing. Runtime gateway allowlist and authentication are unchanged. Static comparison of the expected and actual route sets passed; revised full suite has not been run here. Expected 161 tests on the next run. Do not restart until the suite passes; live provider and Echo acceptance remain pending.
+
 ## Accepted design preferences — 2026-12-09
 
 Football: Premier League, Championship and Champions League; collapsible competition sidebar; team badges, goal scorers, favourites, last-five form, starting line-ups and match statistics. F1: circuit maps, driver photos/team logos, favourite drivers/teams, qualifying, starting grid and live timing subject to API availability. No specific favourites selected. Both use global Graphite/Black themes with sports-specific accents, scores/results visible, no spoiler mode. User requested no other layout changes. Do not assume paid access or invent missing data.

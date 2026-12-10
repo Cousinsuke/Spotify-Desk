@@ -1,5 +1,11 @@
 # New conversation handoff
 
+## 2026-12-10 — F1 deployment regression test correction
+
+User pulled 2d1d049 on the Pi and ran the full Python suite: 160 tests, 159 passed, one failure (`LiveGatewayTests.test_live_allowlist`). The exact expected route set and per-route valid query in the test had not been updated for `/api/sports/f1`. Updated the test to expect that route with `view=overview`, and added a dedicated F1 read-only boundary test covering all six accepted views, missing/unknown/duplicate/extra parameters, denied POST and revoked pairing. Runtime gateway allowlist and authentication are unchanged. Static comparison of the expected and actual route sets passed; revised full suite has not been run here. Expected 161 tests on the next run. Do not restart until the suite passes; live provider and Echo acceptance remain pending.
+
+Next: pull, rerun all Python tests, then restart both existing services only if green and test F1.
+
 ## Latest checkpoint — F1 first increment (2026-12-09)
 
 Recorded accepted sports app preferences in [SPORTS-APPS.md](SPORTS-APPS.md). Implemented F1 lazy mount/destroy, local read-only data route, Overview, Standings, Calendar and Results (race/qualifying/published grid). Football and visual/favourite/live extras remain pending. No new service or startup polling. JS syntax and 36 isolated simulated checks passed; Python/Node full suites, live data and physical verification pending. Pi: fast-forward prototype branch, run Python tests, restart both existing user services, refresh Echo, open Apps > Formula 1. Test all tabs, rapid exit/reopen, visibility, existing Spotify playback and memory.

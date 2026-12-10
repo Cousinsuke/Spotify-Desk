@@ -118,9 +118,9 @@ class LiveGatewayTests(GatewayTests):
     def test_live_allowlist(self):
         self.pair()
         expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/spotify/playlist-membership","/api/pc/state",
-                  "/api/weather","/api/glucose","/api/calendar","/api/system"}
+                  "/api/weather","/api/glucose","/api/calendar","/api/system","/api/sports/f1"}
         self.assertEqual(g.LIVE_GET,expected)
-        queries={"/api/spotify/search":{"q":"synthetic"},"/api/spotify/library":{"kind":"liked"},"/api/spotify/detail":{"kind":"album","id":"A"*22},"/api/spotify/playlist-info":{"id":"A"*22},"/api/spotify/playlist-membership":{"id":"A"*22,"uri":"spotify:track:"+"B"*22,"offset":"0"}}
+        queries={"/api/spotify/search":{"q":"synthetic"},"/api/spotify/library":{"kind":"liked"},"/api/spotify/detail":{"kind":"album","id":"A"*22},"/api/spotify/playlist-info":{"id":"A"*22},"/api/spotify/playlist-membership":{"id":"A"*22,"uri":"spotify:track:"+"B"*22,"offset":"0"},"/api/sports/f1":{"view":"overview"}}
         for path in expected:
             self.assertEqual(self.req(path).status_code,403)
             query=queries.get(path,{})
@@ -131,6 +131,20 @@ class LiveGatewayTests(GatewayTests):
         self.assertEqual(self.req("/api/calendar?month=2026-11-01",headers={"X-Desk-Preview":"1"}).status_code,200)
         self.assertEqual(self.calls[-1][2],{"month":"2026-11-01"})
         self.assertEqual(self.req("/api/calendar?url=http://example.com",headers={"X-Desk-Preview":"1"}).status_code,400)
+    def test_f1_read_only(self):
+        path="/api/sports/f1"
+        self.pair()
+        h={"X-Desk-Preview":"1","Origin":self.base}
+        views=("overview","calendar","standings","results","qualifying","grid")
+        for view in views:
+            self.assertEqual(self.req(path+"?view="+view,headers=h).status_code,200)
+        for query in ("","?view=unknown","?view=overview&view=grid","?view=overview&url=https://example.com","?url=https://example.com"):
+            self.assertEqual(self.req(path+query,headers=h).status_code,400)
+        self.assertEqual(self.req(path+"?view=overview","POST",headers=h,json={}).status_code,405)
+        g.revoke(self.path)
+        self.assertEqual(self.req(path+"?view=overview",headers=h).status_code,401)
+        self.assertEqual(self.calls,[("GET",path,{"view":view},None) for view in views])
+
     def test_lyrics_read_only(self):
         path="/api/spotify/lyrics"
         self.pair()
