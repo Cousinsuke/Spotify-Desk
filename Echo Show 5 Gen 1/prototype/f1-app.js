@@ -58,7 +58,7 @@ function content(data,view){
     return '<div class="f1-overview"><div class="f1-card f1-next"><small>NEXT GRAND PRIX · '+esc(race.season)+'</small><h2>'+esc(race.name)+'</h2>'+(race.circuit?'<p>'+esc(race.circuit)+'</p>':'')+'<p>'+esc(race.location)+'</p><strong class="f1-countdown" id="f1Countdown">'+esc(countdown(race.start))+'</strong><p>'+esc(dateLabel(race))+' UK time</p><button data-f1-view="standings">Championship standings</button></div><div class="f1-card f1-weekend"><h2>Race weekend</h2>'+race.sessions.map(s=>'<div class="f1-session"><strong>'+esc(s.name)+'</strong><span>'+esc(dateLabel(s))+'</span></div>').join('')+'</div></div>';
   }
   if(view==='calendar'||view==='calendar-next')return '<h2>'+esc(data.year)+' season</h2><div class="f1-list">'+(data.races?.length?data.races.map(r=>'<div class="f1-row"><span class="f1-pos">'+esc(r.round)+'</span><div><strong>'+esc(r.name)+'</strong><small>'+esc(r.circuit||r.location)+'</small></div><span class="f1-number">'+esc(dateLabel(r))+'</span></div>').join(''):'<p class="f1-empty">No season schedule published.</p>')+'</div>';
-  if(view==='standings')return '<div class="f1-standings"><div class="f1-card"><h2>Drivers · '+esc(data.year)+'</h2>'+rowList(data.drivers,'standings')+'</div><div class="f1-card"><h2>Constructors · '+esc(data.year)+'</h2>'+rowList(data.constructors,'standings')+'</div></div>';
+  if(view==='standings')return '<div class="f1-standings"><div class="f1-card f1-scroll-card"><h2>Drivers · '+esc(data.year)+'</h2><div class="f1-scroll-body" role="region" aria-label="Driver standings" tabindex="0">'+rowList(data.drivers,'standings')+'</div></div><div class="f1-card f1-scroll-card"><h2>Constructors · '+esc(data.year)+'</h2><div class="f1-scroll-body" role="region" aria-label="Constructor standings" tabindex="0">'+rowList(data.constructors,'standings')+'</div></div></div>';
   return '<h2>'+esc(data.race||'Latest published session')+'</h2>'+(view==='grid'?'<p class="f1-note">Published starting positions for the latest race result, not a predicted upcoming grid.</p>':'')+'<div class="f1-list">'+rowList(data.rows,view)+'</div>';
 }
 export function mountF1(root,{live,fetcher=fetch}={}){
@@ -77,7 +77,7 @@ export function mountF1(root,{live,fetcher=fetch}={}){
     },
     render:(state,data,v)=>{
       if(state==='tick'){const node=host.querySelector('#f1Countdown');if(node){const value=countdown(start);if(node.textContent!==value)node.textContent=value}return}
-      if(state==='loading'){start=null;credit.textContent=source;body.innerHTML='<p role="status" class="f1-empty">Loading F1…</p>';return}
+      if(state==='loading'){body.dataset.view=v;start=null;credit.textContent=source;body.innerHTML='<p role="status" class="f1-empty">Loading F1…</p>';return}
       if(state==='error'){body.innerHTML='<p role="status" class="f1-empty">'+esc(data?.message||'F1 unavailable')+'</p>';return}
       start=v==='overview'?data.races?.[0]?.start:null;
       if(data.updated&&Number.isFinite(Date.parse(data.updated)))credit.textContent=(data.source?data.source+' · published data':source)+' · '+timeFormat.format(new Date(data.updated))+' UK';

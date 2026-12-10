@@ -1,5 +1,9 @@
 # Echo Show 5 — dashboard UI direction
 
+## 2026-12-10 — F1 physical layout refinements
+
+User photographs confirm the next-season fallback is working on the Echo: Bahrain 2027 countdown, weekend schedule and next-season calendar render with Sportstimes attribution. User reports some text does not fit its boxes and Drivers/Constructors currently scroll together. Changed F1 standings to separate, height-bounded scroll bodies with stationary card headings and no shared outer scrolling. Compact F1 typography/padding, flexible labels, wrapping for long names and session labels, and protected right-side values improve fitting at narrow widths, including expanded navigation. No backend, API, polling or lifecycle changes. JS syntax and 10 isolated markup/CSS assertions passed; actual touch scrolling, text fit and full suite remain unverified. Prior 163-test result has not been supplied. Pull and refresh only; no service restart/APK required. Test both standings panes independently, overview and both calendar years, results, qualifying/grid, and rail shown/hidden.
+
 **2026-12-09:** User accepted sports layout, sports-specific accents, visible results and collapsible football sidebar. First F1 increment has overview/weekend schedule, standings, calendar and race/qualifying/grid results; no circuit artwork yet. See [SPORTS-APPS.md](SPORTS-APPS.md).
 
 **2026-12-08:** Proposed separate F1 and Football apps, using existing drawer/pins and compact themed tabs. See [SPORTS-APPS.md](SPORTS-APPS.md). No startup preloading or background refresh; only mount active app.

@@ -21,5 +21,17 @@ const {content}=new Function(source.replace(/^export /gm,'')+';return {content}'
 assert.ok(content({races:[],lastRace:{name:'Abu Dhabi Grand Prix'}},'overview').includes('Abu Dhabi Grand Prix'));
 assert.ok(content({year:2027,races:[]},'calendar-next').includes('2027 season'));
 assert.ok(source.includes("['calendar-next','Next season']"));
-console.log('F1 lifetime and off-season layout checks passed');
+const css=fs.readFileSync(path.join(__dirname,'style.css'),'utf8');
+const standings=content({year:2026,drivers:[{position:1,name:'Andrea Kimi Antonelli',team:'Mercedes',points:442}],constructors:[{position:1,name:'Mercedes',points:736}]},'standings');
+assert.equal((standings.match(/class="f1-scroll-body"/g)||[]).length,2);
+assert.ok(standings.includes('aria-label="Driver standings" tabindex="0"'));
+assert.ok(standings.includes('aria-label="Constructor standings" tabindex="0"'));
+assert.ok(standings.includes('Andrea Kimi Antonelli'));
+assert.ok(source.includes('body.dataset.view=v;'));
+assert.ok(css.includes('.f1-content[data-view=standings]{overflow:hidden}'));
+assert.ok(css.includes('.f1-standings{height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}'));
+assert.ok(/\.f1-scroll-body\{[^}]*overflow-y:auto[^}]*overscroll-behavior:contain/.test(css));
+assert.ok(css.includes('.f1-row strong,.f1-row small{white-space:normal;overflow:visible;overflow-wrap:anywhere'));
+assert.ok(css.includes('.f1-number{flex:0 0 auto;max-width:48%'));
+console.log('F1 lifetime, off-season and independent standings layout checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
