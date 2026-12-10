@@ -1,5 +1,6 @@
 // Imported only when Formula 1 is opened.
 const VIEWS=[['overview','Overview'],['standings','Standings'],['calendar','Calendar'],['results','Results']];
+const CALENDAR=[['calendar','This season'],['calendar-next','Next season']];
 const RESULTS=[['results','Race'],['qualifying','Qualifying'],['grid','Starting grid']];
 const source='Jolpica F1 · published data';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -53,10 +54,10 @@ function rowList(rows,kind){
 function content(data,view){
   if(view==='overview'){
     const race=data.races?.[0];
-    if(!race)return '<p class="f1-empty">No upcoming race schedule published yet.</p>';
-    return '<div class="f1-overview"><div class="f1-card f1-next"><small>NEXT GRAND PRIX · '+esc(race.season)+'</small><h2>'+esc(race.name)+'</h2><p>'+esc(race.circuit)+'</p><p>'+esc(race.location)+'</p><strong class="f1-countdown" id="f1Countdown">'+esc(countdown(race.start))+'</strong><p>'+esc(dateLabel(race))+' UK time</p><button data-f1-view="standings">Championship standings</button></div><div class="f1-card f1-weekend"><h2>Race weekend</h2>'+race.sessions.map(s=>'<div class="f1-session"><strong>'+esc(s.name)+'</strong><span>'+esc(dateLabel(s))+'</span></div>').join('')+'</div></div>';
+    if(!race)return '<div class="f1-overview"><div class="f1-card f1-next"><small>BETWEEN SEASONS</small><h2>Next race</h2><p>Upcoming schedule unavailable from the data providers.</p><button data-f1-view="calendar-next">Next season calendar</button></div><div class="f1-card f1-next"><h2>Last scheduled race</h2><p>'+esc(data.lastRace?.name||'No published race')+'</p><button data-f1-view="standings">Championship standings</button> <button data-f1-view="results">Race results</button></div></div>';
+    return '<div class="f1-overview"><div class="f1-card f1-next"><small>NEXT GRAND PRIX · '+esc(race.season)+'</small><h2>'+esc(race.name)+'</h2>'+(race.circuit?'<p>'+esc(race.circuit)+'</p>':'')+'<p>'+esc(race.location)+'</p><strong class="f1-countdown" id="f1Countdown">'+esc(countdown(race.start))+'</strong><p>'+esc(dateLabel(race))+' UK time</p><button data-f1-view="standings">Championship standings</button></div><div class="f1-card f1-weekend"><h2>Race weekend</h2>'+race.sessions.map(s=>'<div class="f1-session"><strong>'+esc(s.name)+'</strong><span>'+esc(dateLabel(s))+'</span></div>').join('')+'</div></div>';
   }
-  if(view==='calendar')return '<h2>'+esc(data.year)+' season</h2><div class="f1-list">'+(data.races?.length?data.races.map(r=>'<div class="f1-row"><span class="f1-pos">'+esc(r.round)+'</span><div><strong>'+esc(r.name)+'</strong><small>'+esc(r.circuit)+'</small></div><span class="f1-number">'+esc(dateLabel(r))+'</span></div>').join(''):'<p class="f1-empty">No season schedule published.</p>')+'</div>';
+  if(view==='calendar'||view==='calendar-next')return '<h2>'+esc(data.year)+' season</h2><div class="f1-list">'+(data.races?.length?data.races.map(r=>'<div class="f1-row"><span class="f1-pos">'+esc(r.round)+'</span><div><strong>'+esc(r.name)+'</strong><small>'+esc(r.circuit||r.location)+'</small></div><span class="f1-number">'+esc(dateLabel(r))+'</span></div>').join(''):'<p class="f1-empty">No season schedule published.</p>')+'</div>';
   if(view==='standings')return '<div class="f1-standings"><div class="f1-card"><h2>Drivers · '+esc(data.year)+'</h2>'+rowList(data.drivers,'standings')+'</div><div class="f1-card"><h2>Constructors · '+esc(data.year)+'</h2>'+rowList(data.constructors,'standings')+'</div></div>';
   return '<h2>'+esc(data.race||'Latest published session')+'</h2>'+(view==='grid'?'<p class="f1-note">Published starting positions for the latest race result, not a predicted upcoming grid.</p>':'')+'<div class="f1-list">'+rowList(data.rows,view)+'</div>';
 }
@@ -79,15 +80,15 @@ export function mountF1(root,{live,fetcher=fetch}={}){
       if(state==='loading'){start=null;credit.textContent=source;body.innerHTML='<p role="status" class="f1-empty">Loading F1…</p>';return}
       if(state==='error'){body.innerHTML='<p role="status" class="f1-empty">'+esc(data?.message||'F1 unavailable')+'</p>';return}
       start=v==='overview'?data.races?.[0]?.start:null;
-      if(data.updated&&Number.isFinite(Date.parse(data.updated)))credit.textContent=source+' · '+timeFormat.format(new Date(data.updated))+' UK';
+      if(data.updated&&Number.isFinite(Date.parse(data.updated)))credit.textContent=(data.source?data.source+' · published data':source)+' · '+timeFormat.format(new Date(data.updated))+' UK';
       body.innerHTML=content(data,v);body.scrollTop=0;
     }
   });
   function select(v){
-    if(!VIEWS.some(x=>x[0]===v)&&!RESULTS.some(x=>x[0]===v))return;
-    view=v;const result=RESULTS.some(x=>x[0]===v);
-    sub.hidden=!result;sub.innerHTML=result?RESULTS.map(([id,label])=>'<button data-f1-view="'+id+'" aria-pressed="'+(v===id)+'">'+label+'</button>').join(''):'';
-    for(const b of host.querySelectorAll('header [data-f1-view]'))b.setAttribute('aria-pressed',String(b.dataset.f1View===(result?'results':v)));
+    if(!VIEWS.some(x=>x[0]===v)&&!RESULTS.some(x=>x[0]===v)&&!CALENDAR.some(x=>x[0]===v))return;
+    view=v;const result=RESULTS.some(x=>x[0]===v),calendar=CALENDAR.some(x=>x[0]===v),tabs=result?RESULTS:calendar?CALENDAR:[];
+    sub.hidden=!tabs.length;sub.innerHTML=tabs.map(([id,label])=>'<button data-f1-view="'+id+'" aria-pressed="'+(v===id)+'">'+label+'</button>').join('');
+    for(const b of host.querySelectorAll('header [data-f1-view]'))b.setAttribute('aria-pressed',String(b.dataset.f1View===(result?'results':calendar?'calendar':v)));
     lifetime.open(v);
   }
   const click=e=>{const b=e.target.closest('button');if(!b||!host.contains(b))return;if(b.dataset.f1View)select(b.dataset.f1View);else if(b.hasAttribute('data-f1-refresh'))select(view)};

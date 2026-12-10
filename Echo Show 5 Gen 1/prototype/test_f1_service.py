@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 from datetime import datetime, timezone
-from f1_service import races, load, F1Service, stamp, result_rows
+from f1_service import races, load, F1Service, stamp, result_rows, calendar_races
 
 def race(year=2027):
     return {"season":str(year),"round":"1","raceName":"Example Grand Prix",
@@ -23,6 +23,30 @@ class F1Tests(unittest.TestCase):
             result=load("overview",2026,datetime(2026,12,9,tzinfo=timezone.utc))
             self.assertEqual(result["races"][0]["season"],2027)
             self.assertEqual(get.call_count,2)
+    def test_public_calendar_fallback(self):
+        data={"races":[{"name":"Bahrain","round":1,"location":"Sakhir",
+            "sessions":{"fp1":"2027-03-12T11:30:00Z","gp":"2027-03-14T15:00:00Z"}},
+            {"name":"Cancelled","round":2,"cancelled":True,"sessions":{"gp":"2027-03-21T15:00:00Z"}},
+            {"name":"Unknown","round":3,"sessions":{"gp":"2027-04-04"}}]}
+        with patch("f1_service.get_json",return_value=data):
+            rows=calendar_races(2027)
+            self.assertEqual(len(rows),1)
+            self.assertEqual(rows[0]["name"],"Bahrain Grand Prix")
+            self.assertEqual(rows[0]["start"],"2027-03-14T15:00:00+00:00")
+            self.assertEqual(len(rows[0]["sessions"]),2)
+        with patch("f1_service.get",side_effect=[response([race(2026)]),response([])]), patch("f1_service.calendar_races",return_value=rows):
+            result=load("overview",2026,datetime(2026,12,10,tzinfo=timezone.utc))
+            self.assertEqual(result["source"],"Sportstimes F1 calendar")
+            self.assertEqual(result["races"][0]["season"],2027)
+        with patch("f1_service.get",return_value=response([])), patch("f1_service.calendar_races",return_value=rows):
+            result=load("calendar-next",2026,datetime(2026,12,10,tzinfo=timezone.utc))
+            self.assertEqual(result["year"],2027)
+            self.assertEqual(result["races"],rows)
+    def test_offseason_unavailable(self):
+        with patch("f1_service.get",side_effect=[response([race(2026)]),response([])]), patch("f1_service.calendar_races",side_effect=ValueError("not published")):
+            result=load("overview",2026,datetime(2026,12,10,tzinfo=timezone.utc))
+            self.assertEqual(result["races"],[])
+            self.assertEqual(result["lastRace"]["season"],2026)
     def test_grid(self):
         r=race()
         r["Results"]=[{"grid":"0","Driver":{"familyName":"Pit"}},{"grid":"2","Driver":{"familyName":"Second"}},{"grid":"1","Driver":{"familyName":"First"}}]

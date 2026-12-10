@@ -135,7 +135,7 @@ class LiveGatewayTests(GatewayTests):
         path="/api/sports/f1"
         self.pair()
         h={"X-Desk-Preview":"1","Origin":self.base}
-        views=("overview","calendar","standings","results","qualifying","grid")
+        views=("overview","calendar","calendar-next","standings","results","qualifying","grid")
         for view in views:
             self.assertEqual(self.req(path+"?view="+view,headers=h).status_code,200)
         for query in ("","?view=unknown","?view=overview&view=grid","?view=overview&url=https://example.com","?url=https://example.com"):

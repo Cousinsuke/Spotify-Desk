@@ -237,7 +237,7 @@ def playlist_membership_query(args):
 
 def query_for(path,args):
     if path=="/api/sports/f1":
-        if set(args)=={"view"} and len(args.getlist("view"))==1 and args["view"] in ("overview","calendar","standings","results","qualifying","grid"):
+        if set(args)=={"view"} and len(args.getlist("view"))==1 and args["view"] in ("overview","calendar","calendar-next","standings","results","qualifying","grid"):
             return {"view":args["view"]}
         raise ValueError("Invalid F1 view")
     if path=="/api/spotify/playlist-membership":return playlist_membership_query(args)

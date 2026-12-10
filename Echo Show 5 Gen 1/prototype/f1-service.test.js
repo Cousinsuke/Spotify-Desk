@@ -17,5 +17,9 @@ life.destroy();assert.equal(pending[2].signal.aborted,true);assert.equal(timers.
 pending[2].resolve({status:'ready'});await Promise.resolve();assert.ok(!events.some(e=>e[0]==='ready'));
 assert.ok(app.includes("await import('./f1-app.js')"));assert.ok(app.includes("if(active==='f1')stopSportsApp()"));
 assert.ok(app.includes("if(document.hidden)stopSportsApp();else renderSportsApp()"));
-console.log('F1 lifetime checks passed');
+const {content}=new Function(source.replace(/^export /gm,'')+';return {content}')();
+assert.ok(content({races:[],lastRace:{name:'Abu Dhabi Grand Prix'}},'overview').includes('Abu Dhabi Grand Prix'));
+assert.ok(content({year:2027,races:[]},'calendar-next').includes('2027 season'));
+assert.ok(source.includes("['calendar-next','Next season']"));
+console.log('F1 lifetime and off-season layout checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
