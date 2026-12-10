@@ -1,5 +1,9 @@
 # New conversation handoff
 
+## 2026-12-10 — Kiosk onboarding prerequisite
+
+User launched installed Kiosk Satellite successfully via ADB monkey (one event injected), but confirmed its Home Assistant onboarding has not been completed. No actual microphone test yet. Current [Kiosk Voice Satellite setup](https://kiosksatellite.com/docs/voice-satellite/) documents HA discovery and assistant/wake-word selects; standard setup requires a reachable HA instance and access token. Proposed [Home Assistant Container](https://www.home-assistant.io/installation/) alongside existing services on the Pi's 64-bit Debian, not HA OS or a reflash. First inspect Docker/Compose availability, existing containers, free RAM/storage, and TCP 8123 before making changes. Preserve native Spotify Desk HOME, paired gateway, and working Spotify. Do not enable Kiosk takeover/lockdown, always-on voice, or expose HA externally. Next: if prerequisites suitable, create separate persistent HA configuration and container, complete local onboarding, connect Kiosk, then test mic/wake word and assistant overlay alongside dashboard. Keep tokens private. No installation, configuration, or runtime changes yet; Spotify policy question remains unresolved.
+
 ## 2026-12-10 — Voice diagnostics and music-first research
 
 User provided ADB diagnostics: Android 11 checkers 2026.11.3, Kiosk Satellite 2026.11.36 with granted RECORD_AUDIO, Spotify Desk 0.9.0. User prioritizes voice music playback then general assistant/weather. Recorded findings in [VOICE-ASSISTANT.md](VOICE-ASSISTANT.md), including official Spotify DJ/Talk beta, Siri Connect test, Soloist, Kiosk/Music Assistant technical precedent and policy/compatibility limitations. Next: test official music voice features and Kiosk mic/wake tester without replacing HOME or firmware. No voice deployment, no successful recording, no API credentials or paid commitment. No full Python count supplied. Existing F1/Football work preserved.
