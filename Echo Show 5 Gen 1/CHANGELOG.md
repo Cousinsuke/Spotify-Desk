@@ -1,5 +1,9 @@
 # Echo Show 5 Gen 1 changelog
 
+## 2026-12-10 — Voice diagnostics and music-first research
+
+User provided ADB diagnostics: Android 11 checkers 2026.11.3, Kiosk Satellite 2026.11.36 with granted RECORD_AUDIO, Spotify Desk 0.9.0. User prioritizes voice music playback then general assistant/weather. Recorded findings in [VOICE-ASSISTANT.md](VOICE-ASSISTANT.md), including official Spotify DJ/Talk beta, Siri Connect test, Soloist, Kiosk/Music Assistant technical precedent and policy/compatibility limitations. Next: test official music voice features and Kiosk mic/wake tester without replacing HOME or firmware. No voice deployment, no successful recording, no API credentials or paid commitment. No full Python count supplied. Existing F1/Football work preserved.
+
 ## 2026-12-10 — F1 layout accepted; voice-assistant research
 
 User confirmed Calendar/Results text fitting after 085c54d. User requested investigation of voice AI and wake-word activation on Echo with Pi. See [VOICE-ASSISTANT.md](VOICE-ASSISTANT.md) for Kiosk Satellite native voice/Realtime options, local/cloud alternatives, microphone/firmware risks, resource/privacy gates and Spotify Developer Policy III.3 restriction. Research only; no application code, firmware or services changed. First step is read-only Android version/permission check then microphone test; do not implement Spotify voice control through developer API without permission. F1 circuit maps/leader cards and Football remain pending.
