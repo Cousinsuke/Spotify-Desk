@@ -1,5 +1,9 @@
 # Voice assistant feasibility — 2026-12-10
 
+## 2026-12-10 — Confirmed Pi hardware and HA memory budget
+
+User supplied board revision b03115, Pi 4 Model B Rev 1.5, aarch64, MemTotal 1889872 kB, no explicit total_mem/gpu_mem or mem= settings found by supplied checks. [Official Raspberry Pi revision table](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html) confirms 2 GB physical RAM; supersedes earlier 8 GB assumption for this host. Docker stats reports 0B/0B for all four running Nextcloud containers, so per-container RAM cannot be inferred. [Official HA Pi guidance](https://www.home-assistant.io/installation/raspberrypi/) lists 2 GB minimum. Proposed HA Container trial with cloud STT/AI and local Echo wake detection, no heavy local models. Before install, obtain approval to stop Nextcloud containers gracefully (app and cron before Redis/MariaDB), without removing containers, volumes or altering restart policies; reassess free -h and Spotify service state. No stop, installation, or runtime changes yet. Spotify voice policy/official route remains unresolved.
+
 ## 2026-12-10 — Home Assistant preflight: memory discrepancy
 
 User reported Docker 26.1.5, Compose 2.26.1, TCP 8123 unoccupied, 19 GB available root storage, 1.8 GiB total RAM and 1.1 GiB available RAM, 1.8 GiB swap with 22 MiB used. Four Nextcloud containers are running (app, cron, Redis, MariaDB). This contradicts earlier recorded 8 GB Pi memory; physical RAM, host model and boot limits require verification before HA installation. Official HA Pi guidance specifies at least 2 GB RAM (https://www.home-assistant.io/installation/raspberrypi/). Next: read model, board revision, architecture, /proc/meminfo, any explicit total_mem/mem= boot limit, and Docker memory statistics. Preserve Nextcloud data and running services; do not stop containers, alter boot configuration or install HA until resource assessment and user approval as appropriate. No deployment changes made.
