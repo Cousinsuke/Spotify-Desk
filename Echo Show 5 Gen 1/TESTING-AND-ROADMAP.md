@@ -1,5 +1,9 @@
 # Validation checklist and roadmap
 
+## 2026-12-10 — F1 layout accepted; voice-assistant research
+
+User confirmed Calendar/Results text fitting after 085c54d. User requested investigation of voice AI and wake-word activation on Echo with Pi. See [VOICE-ASSISTANT.md](VOICE-ASSISTANT.md) for Kiosk Satellite native voice/Realtime options, local/cloud alternatives, microphone/firmware risks, resource/privacy gates and Spotify Developer Policy III.3 restriction. Research only; no application code, firmware or services changed. First step is read-only Android version/permission check then microphone test; do not implement Spotify voice control through developer API without permission. F1 circuit maps/leader cards and Football remain pending.
+
 ## 2026-12-10 — Calendar and results text-fit follow-up
 
 User confirmed preceding F1 layout looks good except for Calendar and Results text fit. Scoped follow-up to both calendar years and Race/Qualifying/Starting grid result lists. Reserved 16px extra right clearance when the rail is hidden (default page padding is 28px, reveal button is 38px wide), used explicit shrinkable name and right-hand date/time/result grid columns, natural row height, compact fonts and comfortable line-height with full wrapping, fixed list heading and separately scrollable body with bottom padding. Overview and independently scrolling standings unchanged. No API, backend, APK, polling, or background resource change. JS syntax and 20 isolated markup/style assertions passed, including long names and time/detail values; actual Echo visual fit and full suites not verified. Pull and refresh only. Prior Python 163 test count still not explicitly reported.

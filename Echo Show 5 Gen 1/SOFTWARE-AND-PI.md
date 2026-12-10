@@ -1,5 +1,9 @@
 # Software and Raspberry Pi deployment design
 
+## 2026-12-10 — F1 layout accepted; voice-assistant research
+
+User confirmed Calendar/Results text fitting after 085c54d. User requested investigation of voice AI and wake-word activation on Echo with Pi. See [VOICE-ASSISTANT.md](VOICE-ASSISTANT.md) for Kiosk Satellite native voice/Realtime options, local/cloud alternatives, microphone/firmware risks, resource/privacy gates and Spotify Developer Policy III.3 restriction. Research only; no application code, firmware or services changed. First step is read-only Android version/permission check then microphone test; do not implement Spotify voice control through developer API without permission. F1 circuit maps/leader cards and Football remain pending.
+
 **2026-12-01 status:** The Pi dashboard and dedicated authenticated HTTPS gateway, health timer and Android display are implemented and operational. Public Calendar supersedes the proposed private iCloud direction; preferences currently use local non-sensitive storage. The earlier architecture proposal below is retained for context; consult [current handoff](CHATGPT-HANDOFF.md) and [prototype notes](prototype/README.md) for actual deployment/evidence.
 
 Last updated 2026-11-26. Design proposal, not implemented on a Pi or Echo Show.
