@@ -803,3 +803,20 @@ button.queue-row:not(:disabled):active{background:#ffffff23}
   .f1-row,.f1-session{font-size:13px;padding:6px 7px;gap:5px}.f1-session span,.f1-number{font-size:12px}.f1-row small{font-size:11px}
   .f1-pos{width:19px}.f1-footer small{font-size:11px}
 }
+
+/* Calendar/results only: reserve space for the rail reveal and full-height text. */
+.f1-list-view{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;overflow:hidden}
+#screen:not(.expanded) .f1-list-view{padding-right:16px}
+.f1-list-view>h2{flex:none;min-width:0;margin:0 0 7px;line-height:1.25;white-space:normal;overflow-wrap:break-word}
+.f1-list-view>.f1-note{flex:none;margin:0 0 6px;line-height:1.3;overflow-wrap:break-word}
+.f1-list-view>.f1-list{flex:1;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:0 3px 6px 0}
+.f1-list-view .f1-row{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,30%);align-items:center;min-height:0;height:auto;max-height:none;gap:8px;padding:8px 9px;margin:0 0 5px}
+.f1-list-view .f1-row>div{min-width:0;max-width:100%;height:auto}
+.f1-list-view .f1-row strong,.f1-list-view .f1-row small,.f1-list-view .f1-number{display:block;min-width:0;max-width:100%;height:auto;max-height:none;white-space:normal;overflow:visible;overflow-wrap:break-word;text-overflow:clip;line-height:1.3}
+.f1-list-view .f1-row strong{font-size:15px;font-weight:650}
+.f1-list-view .f1-row small{font-size:12px;margin-top:2px}
+.f1-list-view .f1-number{font-size:13px;justify-self:stretch;text-align:right}
+@media(max-width:840px){
+ .f1-list-view .f1-row{grid-template-columns:19px minmax(0,1fr) minmax(0,30%);gap:6px;padding:7px 8px}
+ .f1-list-view .f1-row strong{font-size:13px}.f1-list-view .f1-row small{font-size:11px}.f1-list-view .f1-number{font-size:12px}
+}
