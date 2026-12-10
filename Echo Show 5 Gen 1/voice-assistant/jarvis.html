@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Jarvis · Spotify Desk</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; }
+body { background: #14181d; color: #f3f5f7; font: 16px system-ui, sans-serif; }
+main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 3vh, 20px); padding: 24px; text-align: center; background: radial-gradient(ellipse at 50% 40%, #24343f, #14181d 72%); }
+.mark { width: clamp(70px, 25vh, 126px); height: auto; color: #96c9ef; }
+h1 { font-size: clamp(26px, 5vw, 46px); font-weight: 600; letter-spacing: .015em; margin: 0; line-height: 1.1; }
+p { margin: 0; font-size: clamp(12px, 2vw, 17px); letter-spacing: .13em; text-transform: uppercase; color: #bac3cc; }
+</style>
+</head>
+<body>
+<main>
+<svg class="mark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+<circle cx="60" cy="60" r="55" stroke="currentColor" stroke-opacity=".2"/>
+<circle cx="60" cy="60" r="45" stroke="currentColor" stroke-opacity=".38"/>
+<circle cx="60" cy="60" r="34" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".65"/>
+<path d="M39 56v8m10-14v20m11-29v38m11-29v20m10-14v8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+</svg>
+<h1>Jarvis</h1>
+<p>Desk assistant</p>
+</main>
+</body>
+</html>
