@@ -2210,7 +2210,28 @@ const themedSelectObserver=new MutationObserver(records=>{
   if(records.some(r=>r.type==='attributes'?r.target.matches('select,option'):r.target.matches?.('select,option')||[...r.addedNodes,...r.removedNodes].some(containsSelect)))syncThemedSelects();
 });
 themedSelectObserver.observe(screen,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','selected']});
+// Read-only navigation mailbox on the paired gateway. Only the native Echo
+// display consumes it; normal browsers and sample previews never poll.
+const deskNavSeenKey='echo-desk-last-navigation-v1';
+let deskNavSeen='',deskNavBusy=false;
+try{deskNavSeen=localStorage.getItem(deskNavSeenKey)||''}catch{}
+async function pollDeskNavigation(){
+  if(deskNavBusy||document.hidden||!nativeBrightness||!liveEnabled||document.documentElement.dataset.deviceGateway!=='1')return;
+  deskNavBusy=true;
+  try{
+    const response=await fetch('/api/desk/navigation',{cache:'no-store',headers:{'X-Desk-Preview':'1'}});
+    if(!response.ok)return;
+    const command=(await response.json()).command;
+    if(document.hidden||!command||typeof command.id!=='string'||!/^[a-f0-9]{32}$/.test(command.id)||command.id===deskNavSeen||
+      !(command.page==='home'||enabledAppIds.includes(command.page)))return;
+    navigate(command.page);
+    deskNavSeen=command.id;
+    try{localStorage.setItem(deskNavSeenKey,deskNavSeen)}catch{}
+  }catch{}finally{deskNavBusy=false}
+}
 apply();renderPage();syncThemedSelects();setRail(true);
+setInterval(pollDeskNavigation,3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollDeskNavigation()});
 document.addEventListener('visibilitychange',()=>{if(active==='f1'){if(document.hidden)stopSportsApp();else renderSportsApp()}});
 document.addEventListener('visibilitychange',()=>{screen.dataset.homeVisible=String(!document.hidden);if(!document.hidden){clock();queueHomeMarquees();updateNightMode();if(liveEnabled)live.refresh(true);if(pcSelected)refreshPC()}else closeThemedSelect(false);if(document.hidden){if(autoLyricsOwned)setLyricsOpen(false);if(document.hidden)resetLyrics()}else syncLyricsView(pcSelected?pcState:live.state);syncLiveProgressTimer();if(document.hidden&&queueOpen)setQueueOpen(false)});
 if(liveEnabled){$('demo').textContent=document.documentElement.dataset.deviceGateway==='1'?'':'LOCAL TEST · SECONDARY DISPLAY';screen.style.setProperty('--album-color','#40434c');screen.style.setProperty('--album-dark','#15171a');live.onChange=renderLiveState;live.refresh();setInterval(()=>{if(document.hidden||!(nativeVolumeRouting||['spotify','home','system'].includes(active)))return;const now=performance.now(),interval=active==='spotify'?2000:5000;if(now-lastSpotifyPoll>=interval){lastSpotifyPoll=now;live.refresh()}},1000);setInterval(()=>{if(pcSelected&&['spotify','home'].includes(active))refreshPC()},2000)}

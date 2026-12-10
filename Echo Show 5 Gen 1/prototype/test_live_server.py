@@ -26,6 +26,28 @@ class LocalTests(unittest.TestCase):
         s.resume_blocked=False
         self.url=s.ORIGIN
         self.headers={"X-Desk-Preview":"1","Origin":self.url}
+    def test_desk_navigation(self):
+        path="/api/desk/navigation"
+        with patch.object(s,"desk_navigation",None), patch.object(s.time,"monotonic",return_value=100) as clock:
+            def get(**kwargs):
+                return self.client.get(path,base_url=self.url,headers=self.headers,**kwargs)
+            def post(data,**kwargs):
+                return self.client.post(path,base_url=self.url,headers=self.headers,json=data,**kwargs)
+            self.assertEqual(get().json,{"command":None})
+            self.assertEqual(self.client.post(path,base_url=self.url,json={"page":"home"}).status_code,403)
+            self.assertEqual(post({"page":"home"},environ_overrides={"REMOTE_ADDR":"192.168.1.5"}).status_code,403)
+            for bad in ({"page":[]},{"page":"unknown"},{"page":"home","url":"http://example.org"},{}):
+                self.assertEqual(post(bad).status_code,400)
+            self.assertEqual(post({"page":"f1"}).json,{"ok":True,"queued":True,"page":"f1"})
+            command=get().json["command"]
+            self.assertEqual(command["page"],"f1")
+            self.assertRegex(command["id"],r"^[a-f0-9]{32}$")
+            self.assertEqual(get().json["command"],command)
+            self.assertEqual(post({"page":"home"}).status_code,200)
+            self.assertNotEqual(get().json["command"]["id"],command["id"])
+            clock.return_value=190
+            self.assertEqual(get().json,{"command":None})
+
     def test_spotify_capability_boundary(self):
         path="/api/spotify/diagnostics/capability"
         with patch.object(s,"spotify") as upstream:

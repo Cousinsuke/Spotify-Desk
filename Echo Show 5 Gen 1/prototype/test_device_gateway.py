@@ -115,10 +115,20 @@ class LiveGatewayTests(GatewayTests):
         for path in ("/spotify/login","/spotify/callback","/.env","/.spotify_token.json","/api/unknown","/device_gateway.py"):
             self.assertEqual(self.req(path,headers={"X-Desk-Preview":"1"}).status_code,404)
         self.assertEqual(self.calls,[])
+    def test_navigation_read_only(self):
+        path="/api/desk/navigation"
+        headers={"X-Desk-Preview":"1","Origin":self.base}
+        self.assertEqual(self.req(path,headers=headers).status_code,401)
+        self.pair()
+        self.assertEqual(self.req(path).status_code,403)
+        self.assertEqual(self.req(path,headers=headers).status_code,200)
+        self.assertEqual(self.req(path+"?page=home",headers=headers).status_code,400)
+        self.assertEqual(self.req(path,"POST",headers=headers,json={"page":"home"}).status_code,405)
+
     def test_live_allowlist(self):
         self.pair()
         expected={"/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/spotify/playlist-membership","/api/pc/state",
-                  "/api/weather","/api/glucose","/api/calendar","/api/system","/api/sports/f1"}
+                  "/api/weather","/api/glucose","/api/calendar","/api/system","/api/sports/f1","/api/desk/navigation"}
         self.assertEqual(g.LIVE_GET,expected)
         queries={"/api/spotify/search":{"q":"synthetic"},"/api/spotify/library":{"kind":"liked"},"/api/spotify/detail":{"kind":"album","id":"A"*22},"/api/spotify/playlist-info":{"id":"A"*22},"/api/spotify/playlist-membership":{"id":"A"*22,"uri":"spotify:track:"+"B"*22,"offset":"0"},"/api/sports/f1":{"view":"overview"}}
         for path in expected:

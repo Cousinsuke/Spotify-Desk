@@ -1009,6 +1009,32 @@ def f1_state():
         return jsonify(error="Invalid F1 view"),400
     return jsonify(snapshot(request.args["view"]))
 
+# Home Assistant is on the same host. Only a fixed page ID may be queued.
+DESK_PAGES = frozenset(("home", "spotify", "weather", "glucose", "calendar", "f1", "system", "settings"))
+DESK_NAV_TTL = 90
+desk_navigation = None
+
+@app.route("/api/desk/navigation", methods=["GET", "POST"])
+def desk_navigation_state():
+    global desk_navigation
+    if request.remote_addr != HOST:
+        raise ApiError(403, "Local navigation access only")
+    if request.args:
+        raise ApiError(400, "Unexpected navigation query")
+    if request.method == "POST":
+        if request.content_length is None or request.content_length > 256:
+            raise ApiError(400, "Invalid navigation body size")
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or set(data) != {"page"} or not isinstance(data["page"], str) or data["page"] not in DESK_PAGES:
+            raise ApiError(400, "Invalid dashboard page")
+        desk_navigation = {"id": secrets.token_hex(16), "page": data["page"],
+                           "expires": time.monotonic() + DESK_NAV_TTL}
+        return jsonify(ok=True, queued=True, page=data["page"])
+    if desk_navigation is None or time.monotonic() >= desk_navigation["expires"]:
+        desk_navigation = None
+        return jsonify(command=None)
+    return jsonify(command={key: desk_navigation[key] for key in ("id", "page")})
+
 @app.get("/api/system")
 def system_state():
     if request.remote_addr != HOST:

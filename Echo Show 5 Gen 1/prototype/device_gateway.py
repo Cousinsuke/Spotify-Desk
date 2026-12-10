@@ -131,7 +131,7 @@ def config(state):
     return validate_network(data["bind"],data["network"])
 
 
-LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/spotify/playlist-membership","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system","/api/sports/f1"))
+LIVE_GET=frozenset(("/api/spotify/state","/api/spotify/devices","/api/spotify/lyrics","/api/spotify/queue","/api/spotify/home/top","/api/spotify/home/recent","/api/spotify/search","/api/spotify/library","/api/spotify/detail","/api/spotify/playlist-info","/api/spotify/playlist-membership","/api/pc/state","/api/weather","/api/glucose","/api/calendar","/api/system","/api/sports/f1","/api/desk/navigation"))
 LIVE_POST="/api/spotify/command"
 PC_POST="/api/pc/command"
 PLAYLIST_POST="/api/spotify/playlist-edit"

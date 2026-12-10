@@ -1,3 +1,26 @@
+## 2026-12-10 — Voice navigation implementation (deployment pending)
+
+User confirmed live weather/forecast including UK mph, local timers/stop and assistant voice volume script; preferred assistant volume 50%. Alarms intentionally skipped. Jarvis background landing page locally deployed with a separate filename; automatic return automation remains enabled. Home Assistant MCP uses exposed scripts; no Spotify playback or private sensor data exposed to AI.
+
+Navigation: HA Container host-network REST command POST to loopback `/api/desk/navigation` with existing preview and Origin headers. Fixed eight page IDs only; in-memory latest request expires after 90 s. Paired HTTPS gateway permits GET only, requires existing session and header; native dashboard polls every three seconds when visible and deduplicates IDs in localStorage. No new APK, daemon, LAN write route or shell tool. Opening Glucose/Spotify only changes the display; no values or playback controls returned to assistant. The tool response confirms queued, not displayed; manual verification needed. Multiple requests before processing coalesce to latest. A paired browser could read the short-lived page ID but cannot submit it through the gateway. No credentials in repo. Test existing dashboard and all page commands, reject invalid input, check no repeat after manual navigation. Brightness and master volume deferred. Code tests added, not executed on Pi yet.
+
+HA REST command configuration (merge into existing rest_command mapping, don't replace other entries):
+
+```yaml
+rest_command:
+  jarvis_desk_navigation:
+    url: "http://127.0.0.1:8765/api/desk/navigation"
+    method: post
+    headers:
+      X-Desk-Preview: "1"
+      Origin: "http://127.0.0.1:8765"
+    content_type: "application/json"
+    payload: "{{ {'page': page} | to_json }}"
+    timeout: 10
+```
+
+Expose only a bounded script using a page selector and the REST response status; do not expose arbitrary REST or shell commands. Existing voice-end launch automation unchanged.
+
 # Voice assistant feasibility — 2026-12-10
 
 ## 2026-12-10 — Automatic return confirmed; seamless assistant appearance trial
